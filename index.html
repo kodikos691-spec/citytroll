@@ -129,23 +129,25 @@ i.busy{display:inline-block;font-style:normal;font-weight:700;background:#e4032e
 .rank .face{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;object-fit:cover}
 .rank .veh{flex:none;width:24px;height:30px;object-fit:contain}
 /* тёмная тема в цветах ГЭТ: синий, голубой, красный */
-body.dark{--bg:#0b1029;--panel:#1a2350;--head:#24305e;--btn:#27336a;--line:#3a488a;--text:#fff;--muted:#aeb9e0;font-family:Echo,system-ui,sans-serif}
+body.dark{--bg:#111216;--panel:#1b1d23;--head:#181a20;--btn:#262932;--line:#383c48;--text:#fff;--muted:#a7adbd;font-family:Echo,system-ui,sans-serif}
 body.dark header{position:relative}
 body.dark header::after,body.dark nav::before{content:"";position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,#e4032e 0 33.4%,#009cbc 0 66.7%,#fff 0)}
 body.dark header::after{bottom:0}body.dark nav{position:relative;border-top:0;padding-top:9px}body.dark nav::before{top:0}
-body.dark .page{background:linear-gradient(125deg,transparent 0 62%,#009cbc1f 62% 70%,transparent 70% 73%,#e4032e1f 73% 81%,transparent 81% 84%,#3c53b04d 84% 92%,transparent 92%) var(--bg)}
+body.dark .page{background:linear-gradient(125deg,transparent 0 62%,#009cbc1f 62% 70%,transparent 70% 73%,#e4032e1f 73% 81%,transparent 81% 84%,#24305e66 84% 92%,transparent 92%) var(--bg)}
 body.dark .panel::before{display:block;background:linear-gradient(90deg,#e4032e 0 33.4%,#009cbc 0 66.7%,#fff 0)}
 body.dark h2{letter-spacing:.3px}
 body.dark button.main{background:#e4032e;border-color:#e4032e;color:#fff}
 body.dark .pills button.main,body.dark .seg button.main,body.dark .jtop .seg button.main,body.dark .jchips button.main,body.dark .rtabs button.main{background:#009cbc;border-color:#009cbc;color:#fff}
 body.dark nav button.on{background:#e4032e;border-color:#e4032e}
 body.dark button{border-radius:22px}body.dark .pick button{border-radius:14px}
-body.dark #xp{background:#3a488a}body.dark #xp i{background:#009cbc}
+body.dark #xp{background:#383c48}body.dark #xp i{background:#009cbc}
 body.dark .job.run{border-left-color:#e4032e}body.dark .run em{background:#e4032e}
-body.dark #p-jobs .job.free{border-left-color:#009cbc}body.dark .jhead em,body.dark #p-jobs .free em{background:#009cbc;color:#fff}body.dark #p-jobs .run em{background:#e4032e}body.dark #p-jobs .mine em{background:#b8860b}body.dark #p-jobs .busy em{background:#555f86}
+body.dark #p-jobs .job.free{border-left-color:#009cbc}body.dark .jhead em,body.dark #p-jobs .free em{background:#009cbc;color:#fff}body.dark #p-jobs .run em{background:#e4032e}body.dark #p-jobs .mine em{background:#b8860b}body.dark #p-jobs .busy em{background:#4a4f5e}
 body.dark .stop.next{background:#009cbc}
 .sale{display:inline-block;background:#fff;color:#e4032e;font-weight:700;border-radius:7px;padding:0 5px;font-size:12px;white-space:nowrap}
 .prow{display:flex;gap:6px;align-items:center}.prow input[data-pct]{width:80px;flex:none}
+.step{display:flex;gap:8px;align-items:center}.step button{flex:none;width:44px;height:44px;font-size:20px}.step input{flex:1;min-width:0;text-align:center}
+.chat{max-height:240px;overflow-y:auto}.chat p{margin:4px 0;word-break:break-word}
 </style>
 </head>
 <body>
@@ -388,14 +390,21 @@ function quit(){const a=S.auc;if(!a)return;S.lost[a.key]={D:a.D};S.auc=null;toas
 
 let jsel=null,pick=null,flt={day:0,tab:'fit',kind:0,route:'',sort:-1},pageNo=0,showFilters=false;
 // наряд, за которым закреплён троллейбус (кроме key): на линии, выигранный, со ставкой или на торгах
-function claimOf(id,key=''){const j=S.buses.find(x=>x.id===id)?.job;if(j?.kind==='naryad'&&nkey(j.route,j.n,j.D)!==key)return `${j.route}/${j.n}`;
-  for(const src of[S.won,S.holds])for(const[k,w]of Object.entries(src))if(k!==key&&w.bus===id)return k.split('@')[0];
-  return S.auc&&S.auc.key!==key&&S.auc.bus===id?`${S.auc.r}/${S.auc.n}`:''}
-// старые сохранения, где на одной машине несколько нарядов
-function dedupe(){const used=new Set(S.buses.filter(b=>b.job?.kind==='naryad').map(b=>b.id));
-  for(const src of[S.won,S.holds])for(const[k,w]of Object.entries(src).sort((a,c)=>a[1].D-c[1].D)){if(w.bus==null)continue;if(!used.has(w.bus)){used.add(w.bus);continue}
-    const r=k.split('/')[0],other=S.buses.find(b=>!used.has(b.id)&&!b.job&&(!AUTO.has(r)||MODELS[b.model].auto));
-    if(other){w.bus=other.id;used.add(other.id)}else if(src===S.won){S.money+=w.price;money('Возврат за лишний наряд',w.price);note(`↩️ На троллейбусе было два наряда. Наряд ${k.split('@')[0]} снят, ${rub(w.price)} возвращено`);delete src[k]}else delete w.bus}}
+// время наряда для машины: от выезда из парка до заезда
+function busySpan(k,park){const[r,rest]=k.split('/'),[n,D]=rest.split('@').map(Number),p=plan(r,n,D),l=lead(park,r);return[p.s-l,p.end+l]}
+const overlap=(a,b)=>a[0]<b[1]&&b[0]<a[1];
+// наряд, за которым закреплён троллейбус. С key — только тот, что пересекается с ним по времени
+function claimOf(id,key=''){const b=S.buses.find(x=>x.id===id);if(!b)return'';const mine=key&&busySpan(key,b.park);
+  const tag=k=>{const[r,D]=k.split('@');return +D===today()?r:`${r} (${dm(+D)})`};
+  const j=b.job;if(j?.kind==='naryad'){const k=nkey(j.route,j.n,j.D);if(k!==key&&(!mine||overlap(mine,[busySpan(k,b.park)[0],Math.max(busySpan(k,b.park)[1],gmin(j.end))])))return tag(k)}
+  for(const src of[S.won,S.holds])for(const[k,w]of Object.entries(src))if(k!==key&&w.bus===id&&(!mine||overlap(mine,busySpan(k,b.park))))return tag(k);
+  const k=S.auc?.key;return S.auc?.bus===id&&k&&k!==key&&(!mine||overlap(mine,busySpan(k,b.park)))?tag(k):''}
+// два наряда на одно время на одной машине: переносим на другую или возвращаем деньги
+function dedupe(){const used={},free=(b,k)=>!(used[b.id]||[]).some(x=>overlap(x,busySpan(k,b.park))),take=(b,k)=>(used[b.id]??=[]).push(busySpan(k,b.park));
+  for(const b of S.buses)if(b.job?.kind==='naryad')take(b,nkey(b.job.route,b.job.n,b.job.D));
+  for(const src of[S.won,S.holds])for(const[k,w]of Object.entries(src).sort((a,c)=>a[1].D-c[1].D)){const b=S.buses.find(x=>x.id===w.bus);if(!b)continue;if(free(b,k)){take(b,k);continue}
+    const r=k.split('/')[0],other=S.buses.find(x=>free(x,k)&&(!AUTO.has(r)||MODELS[x.model].auto));
+    if(other){w.bus=other.id;take(other,k)}else if(src===S.won){S.money+=w.price;money('Возврат за лишний наряд',w.price);note(`↩️ На троллейбусе было два наряда на одно время. Наряд ${k.split('@')[0]} снят, ${rub(w.price)} возвращено`);delete src[k]}else delete w.bus}}
 const curBus=()=>{const b=S.buses.find(x=>x.id===pick)||S.buses.find(x=>!x.job&&!claimOf(x.id))||S.buses[0];pick=b.id;return b};
 // почему этот троллейбус нельзя поставить на наряд (пусто — можно)
 function busLock(b,r,n,D){const claim=claimOf(b.id,nkey(r,n,D));if(claim)return 'Занят: наряд '+claim;
@@ -418,7 +427,7 @@ function jobList(){const b=curBus(),D=today()+flt.day,auto=MODELS[b.model].auto;
     <div class="jchips"><button data-a="filters" class="${showFilters?'main':''}">⚙️ Фильтры</button>${chip('fit','✅ Подходят мне')}${chip('mine','⭐ Мои')}${chip('free','Без торгов','wide')}${chip('all','Все','wide')}</div>
     <select id="kind">${['все',...KIND.slice(1)].map((k,i)=>`<option value="${i}" ${flt.kind===i?'selected':''}>🕓 Тип наряда: ${k}</option>`).join('')}</select>
     ${showFilters?`<select id="froute"><option value="">📍 Маршрут: все</option>${R.map(([r])=>`<option value="${r}" ${flt.route===r?'selected':''}>📍 Маршрут ${r}</option>`).join('')}</select>
-    <select id="pick">${S.buses.map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>🚎 №${x.number} ${MODELS[x.model].name}${x.job||claimOf(x.id)?' (занят)':''}</option>`).join('')}</select>`:''}
+    <select id="pick">${S.buses.map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>🚎 №${x.number} ${MODELS[x.model].name}${x.job?' (на линии)':claimOf(x.id)?' (есть наряд)':''}</option>`).join('')}</select>`:''}
     <p class="muted">${list.length} из ${all.length} · <a data-a="fsort">↕ прибыль</a> · <a data-a="sheet:how">как это работает</a> · <a data-a="sheet:legend">обозначения</a>${flt.route?` · <a data-a="froute:">маршрут ${flt.route} ✕</a>`:''}</p></div>`
    +(list.slice(0,count).map(card).join('')||panel('','Нарядов по этим условиям нет.'))
    +(list.length>count?`<div class="row">${btn('Показать ещё','page:'+(pageNo+1),'main')}</div>`:'')}
@@ -546,11 +555,11 @@ function towPath(park,pos){const k=park+'|'+pos.map(x=>x.toFixed(4));if(!towRuns
 const towTime=(park,pos)=>Math.max(8,Math.min(60,Math.round(lengthKm(towPath(park,pos))/30*60)));
 function breakPos(b,j,t){const at=paths[j.route]&&where(j,t);if(at)return point(j.route,at);const p=paths[j.route]?.[0]?.path?.[0]||[PARKS[b.park].pos[0]+.02,PARKS[b.park].pos[1]+.02];return[p[0],p[1]]}
 // где сейчас сломавшаяся машина и тягач
-function towState(j,park){const el=gmin()-j.at,path=towPath(park,j.pos);
+function towState(j,park){const el=gmin()-j.at,path=towPath(park,j.pos),way=towPath(j.kind==='tow'&&j.tpark||park,j.pos);
   if(j.kind==='back')return{bus:alongAt(path,1-el/j.t),truck:null,text:'идёт в парк своим ходом'};
-  if(el<j.t)return{bus:j.pos,truck:alongAt(path,el/j.t),text:'ждёт «Носорога»'};
+  if(el<j.t)return{bus:j.pos,truck:alongAt(way,el/j.t),text:'ждёт «Носорога»'};
   if(el<j.t+TOW_WAIT)return{bus:j.pos,truck:j.pos,text:'«Носорог» берёт на сцепку'};
-  const p=alongAt(path,1-(el-j.t-TOW_WAIT)/j.t);return{bus:p,truck:p,text:'«Носорог» тянет в парк'}}
+  const p=alongAt(path,1-(el-j.t-TOW_WAIT)/(j.t2||j.t));return{bus:p,truck:p,text:'«Носорог» тянет в парк'}}
 // расчёт за наряд: f — какая часть смены отработана. Меняет только переданный троллейбус
 function shift_(b,j,f,failure){const m=MODELS[b.model],park=S.parks[b.park],d=DRIVERS[S.drivers.find(x=>x.id===j.driver)?.cls??3],R=luck(b,j);
   const share=(j.laps-j.first)*cycle(j.route)/960*f;
@@ -561,7 +570,7 @@ function shift_(b,j,f,failure){const m=MODELS[b.model],park=S.parks[b.park],d=DR
   let tow=0,remark=0,trouble='';
   if(failure){const[title,,,type]=NODES[failure.k];b.nodes[failure.k]=Math.min(b.nodes[failure.k],10);
     if(type==='finish'){remark=REMARK;trouble=`\n⚠️ Поломка: ${title}. Наряд доработан, штраф за замечание ${rub(remark)}`}
-    else if(type==='tow'){tow=TOW;trouble=`\n⚠️ Поломка на линии: ${title}. За троллейбусом выехал «Носорог» (${rub(tow)})`}
+    else if(type==='tow'){tow=towCost();trouble=`\n⚠️ Поломка на линии: ${title}. За троллейбусом выехал «Носорог» (${rub(tow)})`}
     else trouble=`\n⚠️ Поломка: ${title}. Троллейбус уходит в парк своим ходом`}
   setBroken(b);
   const salary=Math.round(d.pay*share),fine=fines(b,{...j,laps:j.first+Math.round((j.laps-j.first)*f)}),tapeFine=Object.keys(b.tape||{}).length&&R('tape')<.15?1000:0,net=Math.round(inc)-salary-fine.sum-tow-remark-dead-tapeFine;
@@ -601,7 +610,7 @@ function outbox(){planMail();const out={},days={},now_=Date.now();
 function paySummary(){const d=today(),notes=[];for(const D in S.salary)if(+D<d){const x=S.salary[D];notes.push(`💸 Водителям за ${dm(+D)} выплачено ${rub(x.sum)} (смен ${x.n})`);delete S.salary[D]}return notes}
 function breakdowns(){const notes=[];for(const b of S.buses){const j=b.job;if(j?.kind!=='naryad'||!j.fail||NODES[j.fail.k][3]==='finish'||gmin()<j.fail.at||msOf(j.fail.at)>=j.end)continue;
   const type=NODES[j.fail.k][3]==='tow'?'tow':'back',pos=breakPos(b,j,j.fail.at);notes.push(account(b,j,j.fail.f,j.fail));
-  const t=towTime(b.park,pos);b.job={kind:type,route:j.route,n:j.n,D:j.D,node:j.fail.k,pos,at:j.fail.at,t,start:msOf(j.fail.at),end:msOf(j.fail.at+(type==='tow'?2*t+TOW_WAIT:t))}}
+  const from=type==='tow'?towFrom(b.park,pos):b.park,t=towTime(from,pos),t2=towTime(b.park,pos);b.job={kind:type,tpark:from,t2,tag:type==='tow'&&S.cartel?.tag||'',route:j.route,n:j.n,D:j.D,node:j.fail.k,pos,at:j.fail.at,t,start:msOf(j.fail.at),end:msOf(j.fail.at+(type==='tow'?t+t2+TOW_WAIT:t))}}
   return notes}
 function finish(b){const j=b.job,m=MODELS[b.model],n=`${m.name} №${b.number}`;b.job=null;b.freeAt=gmin(j.end);
   if(j.kind!=='naryad')b.svc={kind:j.kind,start:j.start,end:j.end};
@@ -668,15 +677,21 @@ async function cloudLoad(m){const keys=Array.from({length:m.n},(_,i)=>m.slot+i),
 function seen(t){seenT=t;ls('spb-seen',String(t))}
 function useNet(token){if(token&&token!==ls('spb-net')){ls('spb-net',token);session=null}}
 function cloudSoon(){if(!cloudOn)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>cloudPush().catch(report),2000)}
+// Telegram ограничивает размер запроса в байтах: режем по байтам, с учётом кириллицы и кавычек
+function chunks(text,max){const out=[];let from=0,size=0,i=0;for(const ch of text){const c=ch.codePointAt(0),n=c===34||c===92?2:c<32?6:c<128?1:c<2048?2:c<65536?3:4;if(size+n>max){out.push(text.slice(from,i));from=i;size=0}size+=n;i+=ch.length}out.push(text.slice(from));return out}
+async function cloudPut(slot,text){for(let max=3000;;max=Math.floor(max/2)){const parts=chunks(text,max);
+    try{for(let i=0;i<parts.length;i++)await cs('setItem',slot+i,parts[i]);return parts.length}catch(e){if(max<700||!/TOO.?LONG/i.test(e.message))throw e}}}
 // пишем в свободный набор ключей и только потом переключаем на него: обрыв связи не испортит сохранение
 async function cloudWrite(prev,empty){if(ONLINE&&!ls('spb-net'))await login();const t=Date.now(),meta={t,dev:DEV,net:ls('spb-net'),cmdT:S?.cmdT||+(ls('spb-cmdt')||0)};
-  if(empty)meta.empty=true;else{const text=JSON.stringify(S),slot=prev?.slot==='a'?'b':'a',parts=text.match(/[\s\S]{1,4000}/g);for(let i=0;i<parts.length;i++)await cs('setItem',slot+i,parts[i]);Object.assign(meta,{slot,n:parts.length,code:S.code})}
+  if(empty)meta.empty=true;else{const text=JSON.stringify(S),slot=prev?.slot==='a'?'b':'a',n=await cloudPut(slot,text);Object.assign(meta,{slot,n,code:S.code})}
   await cs('setItem','meta',JSON.stringify(meta));seen(t)}
 async function adopt(m){if(m.empty){S=null;ls(KEY,null);useNet(m.net);seen(m.t);location.reload();return}
   const data=await cloudLoad(m);useNet(m.net);S=data;migrate();ls(KEY,JSON.stringify(S));seen(m.t);sheet=null;render();toast('☁️ Прогресс обновлён с другого устройства')}
 async function cloudPush(){if(!cloudOn||cloudBusy||!S)return cloudBusy?cloudSoon():undefined;cloudBusy=true;
   try{const m=await cloudMeta();if(m&&m.t!==seenT&&m.dev!==DEV)await adopt(m);else await cloudWrite(m)}finally{cloudBusy=false}}
-async function cloudCheck(){if(!cloudOn||cloudBusy||document.hidden)return;cloudBusy=true;try{const m=await cloudMeta();if(m&&m.t!==seenT&&m.dev!==DEV)await adopt(m)}finally{cloudBusy=false}}
+let cloudFailed=false;
+async function cloudCheck(){if(cloudBusy||document.hidden)return;
+  if(!cloudOn){if(cloudFailed){cloudFailed=false;cloudBusy=true;try{await cloudBoot();if(S){migrate();ls(KEY,JSON.stringify(S));render()}}finally{cloudBusy=false}}return}cloudBusy=true;try{const m=await cloudMeta();if(m&&m.t!==seenT&&m.dev!==DEV)await adopt(m)}finally{cloudBusy=false}}
 // убрать из общей базы отброшенный аккаунт, чтобы не занимал номера и место в рейтинге
 async function abandon(token){if(!ONLINE||!token)return;try{const t=await api(`https://securetoken.googleapis.com/v1/token?key=${CFG.apiKey}`,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'grant_type=refresh_token&refresh_token='+encodeURIComponent(token)});
   await api(`${DB}/players/${t.user_id}.json?auth=${t.id_token}`,{method:'DELETE'});const nums=await api(`${DB}/numbers.json`)||{};for(const[n,u]of Object.entries(nums))if(u===t.user_id)await api(`${DB}/numbers/${n}.json?auth=${t.id_token}`,{method:'DELETE'})}catch(e){}}
@@ -692,25 +707,42 @@ async function cloudBoot(){const w=window.Telegram?.WebApp;if(!w?.initData||!w.i
       if(await chooseSave(data,S)){ls('spb-backup',JSON.stringify(S));S=data;useNet(m.net);seen(m.t);if(mine!==m.net)abandon(mine)}else{await cloudWrite(m);if(mine!==m.net)abandon(m.net)}return}
     // то же сохранение: берём облачное, если его записало другое устройство или оно новее
     if(changed&&m.dev!==DEV||m.t>(S.savedAt||0)+5000){const data=await cloudLoad(m);S=data;useNet(m.net)}seen(m.t)
-  }catch(e){cloudOn=false;toast('☁️ Не удалось прочитать облако Telegram: '+e.message)}}
+  }catch(e){cloudOn=false;cloudFailed=true;toast('☁️ Не удалось прочитать облако Telegram: '+e.message+'. Попробую ещё раз')}}
 
 // ===== картинки =====
 const imgs={};
-// крупные белые участки кузова (без стекла, фар и надписей) ищутся один раз на модель
-const whites={};
-function whiteMask(model,p,w,h){if(whites[model])return whites[model];const[wx,wy,wX,wY]=MODELS[model].win,n=w*h,cand=new Uint8Array(n),out=new Uint8Array(n),seen=new Uint8Array(n);
-  for(let i=0;i<n;i++){const x=i%w,y=i/w|0,q=i*4,mx=Math.max(p[q],p[q+1],p[q+2]),mn=Math.min(p[q],p[q+1],p[q+2]);if(p[q+3]>200&&y>62&&mn>165&&mx-mn<45&&!(x>wx&&x<wX&&y>wy&&y<wY))cand[i]=1}
-  for(let i=0;i<n;i++){if(!cand[i]||seen[i])continue;const stack=[i],part=[];seen[i]=1;
-    while(stack.length){const j=stack.pop(),x=j%w;part.push(j);for(const k of[x>0?j-1:-1,x<w-1?j+1:-1,j-w,j+w])if(k>=0&&k<n&&cand[k]&&!seen[k]){seen[k]=1;stack.push(k)}}
-    if(part.length>350)for(const j of part)out[j]=1}
-  return whites[model]=out}
+// разметка кузова, один раз на модель: 1 синяя краска, 2 белые части, 3 кайма между ними, 4 блики на синем
+const zones={};
+function zoneMap(model,p,w,h){if(zones[model])return zones[model];const[wx,wy,wX,wY]=MODELS[model].win,n=w*h,z=new Uint8Array(n),cand=new Uint8Array(n),seen=new Uint8Array(n),blue=new Uint8Array(n);
+  const glass=(x,y)=>x>wx&&x<wX&&y>wy&&y<wY;
+  for(let i=0;i<n;i++){const q=i*4,mx=Math.max(p[q],p[q+1],p[q+2]),mn=Math.min(p[q],p[q+1],p[q+2]),x=i%w,y=i/w|0;
+    if(p[q+2]===mx&&mx>70&&(mx-mn)/mx>(glass(x,y)?.85:.62)){z[i]=1;blue[i]=1}
+    else if(p[q+3]>200&&y>62&&mx>160&&mn>115&&mx-mn<85&&!glass(x,y))cand[i]=1}
+  const around_=(j,r,f)=>{const x=j%w,y=j/w|0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const X=x+dx,Y=y+dy;if(X>=0&&X<w&&Y>=0&&Y<h)f(Y*w+X)}};
+  for(let i=0;i<n;i++){if(!cand[i]||seen[i])continue;const stack=[i],part=[];seen[i]=1;let pure=0,edge=0,touch=0;
+    while(stack.length){const j=stack.pop(),x=j%w,q=j*4;part.push(j);const mn=Math.min(p[q],p[q+1],p[q+2]);if(mn>165&&Math.max(p[q],p[q+1],p[q+2])-mn<45)pure++;
+      let border=false,near=false;for(const k of[x>0?j-1:-1,x<w-1?j+1:-1,j-w,j+w]){if(k<0||k>=n)continue;if(cand[k]){if(!seen[k]){seen[k]=1;stack.push(k)}}else border=true}
+      if(border){edge++;around_(j,3,k=>{if(blue[k])near=true});if(near)touch++}}
+    // крупное белое или мелкий кусок полосы среди синего; фары и буквы не трогаем
+    let x0=w,x1=0,y0=h,y1=0;for(const j of part){const x=j%w,y=j/w|0;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+    const bw=x1-x0+1,bh=y1-y0+1,lamp=part.length<700&&bw<34&&bh<34&&bw/bh>.65&&bw/bh<1.55;
+    if(pure>part.length*.3&&!lamp&&(part.length>350||part.length>=45&&touch>edge*.4))for(const j of part)z[j]=2}
+  const nearW=new Uint8Array(n),nearB=new Uint8Array(n);
+  for(let i=0;i<n;i++){if(z[i]===2)around_(i,2,k=>nearW[k]=1);else if(z[i]===1)around_(i,3,k=>nearB[k]=1)}
+  for(let i=0;i<n;i++){if(z[i])continue;const q=i*4,mx=Math.max(p[q],p[q+1],p[q+2]),mn=Math.min(p[q],p[q+1],p[q+2]);
+    const sat=(mx-mn)/mx;if(p[q+3]<60||p[q+2]!==mx||mx<=70||sat<.12||(i/w|0)<=62||glass(i%w,i/w|0))continue;
+    // белые буквы и надписи на синем не трогаем
+    if(nearW[i])z[i]=3;else if(nearB[i]&&(sat>=.3||mx<170))z[i]=4}
+  return zones[model]=z}
 function repaint(g,b,w,h){const paint=b.paint||{},rgb=c=>isHex(c)?[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)):null,top=rgb(paint.top),bot=rgb(paint.bot),white=rgb(paint.white);
-  if(!top&&!bot&&!white)return;const d=g.getImageData(0,0,w,h),p=d.data,split=MODELS[b.model].win[3]-20,mask=white&&whiteMask(b.model,p,w,h);
+  if(!top&&!bot&&!white)return;const d=g.getImageData(0,0,w,h),p=d.data,split=MODELS[b.model].win[3]-20,z=zoneMap(b.model,p,w,h);
   const put=(q,c,k)=>{for(let i=0;i<3;i++)p[q+i]=k<=1?c[i]*k:c[i]+(255-c[i])*Math.min(1,k-1)};
-  for(let q=0,i=0;q<p.length;q+=4,i++){const mx=Math.max(p[q],p[q+1],p[q+2]),mn=Math.min(p[q],p[q+1],p[q+2]);
-    const x=i%w,y=i/w|0,[wx,wy,wX,wY]=MODELS[b.model].win,glass=x>wx&&x<wX&&y>wy&&y<wY;
-    if(p[q+2]===mx&&mx>70&&(mx-mn)/mx>(glass?.85:.62)){const c=y<split?top:bot;if(c)put(q,c,mx/220)}
-    else if(mask&&mask[i])put(q,white,mx/240)}
+  for(let q=0,i=0;q<p.length;q+=4,i++){const t=z[i];if(!t)continue;const mx=Math.max(p[q],p[q+1],p[q+2]),mn=Math.min(p[q],p[q+1],p[q+2]),c=(i/w|0)<split?top:bot;
+    if(t===1){if(c)put(q,c,mx/220)}
+    else if(t===2){if(white)put(q,white,mx/240)}
+    else if(t===3){if(!c&&!white)continue;const a=Math.min(1,(mx-mn)/mx/.75),A=c||[21,101,216],B=white||[238,242,245];
+      put(q,[0,1,2].map(k=>A[k]*a+B[k]*(1-a)),Math.min(1,mx/230))}
+    else if(c){const lift=Math.max(0,.62-(mx-mn)/mx)*.45;put(q,c.map(v=>v+(255-v)*lift),mx/230)}}
   g.putImageData(d,0,0)}
 // преобладающий цвет внутри прямоугольника номера: это фон, то есть сам корпус
 function around(g,[x,y,X,Y]){const seen=new Map(),d=g.getImageData(x,y,X-x,Y-y).data;
@@ -787,8 +819,9 @@ const parkViews={
   rules:()=>panel('📖 Правила',`<p>Время в игре настоящее, петербургское. У каждого маршрута от 4 до 12 нарядов с выходом и заездом по расписанию. Выручка зависит от отработанного времени.</p><p>Маршруты 🔋 доступны только троллейбусам ТУАХ.</p><p>Доступны маршруты вашего парка. Чужой маршрут открывается обкаткой.</p><p>Троллейбусы заказываются на заводах и приходят не сразу.</p><p>Наряд разыгрывается на торгах между игроками. Если ставок не было, после окончания торгов его можно взять без торгов. Город открывает утренний и вечерний наряд на каждый маршрут парка, а если троллейбусов в парке больше, то и остальные. Торги кончаются за 12 часов до наряда с выходом до полудня и за 4 часа до нарядов после полудня; ставка в последние 5 минут продлевает их. Ставку платит победитель.</p><p>Перед нарядом и после него троллейбус идёт парковым рейсом.</p><p>Час пик: будни 07:00–10:00 и 17:00–20:00. Если люди не влезли, штраф ${rub(FINE)} за рейс.</p><p>После нарядов изнашиваются узлы. Ниже 55 возможна поломка на линии: чем длиннее наряд, тем выше шанс. Проверяется один раз при выезде.</p><p>Если в момент выезда троллейбус в ремонте, на ТО или есть узел ниже 20, он не выходит: наряд снимается, штраф 20% его цены. За 20 минут придёт предупреждение. Изоленту на выезде могут заметить на проверке (15%, штраф ${rub(1000)}).</p><p>ТО на 3 суток даёт износ −20% и опыт +10%. Ремонт идёт на канаве, их число растёт с мастерской. С 22:00 до 06:00 ремонт, ТО и КР дороже в 1,5 раза.</p><p>Дальние парки дешевле в ремонте и ТО: №1 на 35%, СТТП на 25%. Новичкам там +${rub(FAR_BONUS)} на старте.</p><p>Узлы чинятся по отдельности в карточке троллейбуса. ТО (+15 к узлам) ${rub(SERVICE.to)}, КР ${rub(SERVICE.kr)}.</p>`),
   auto:()=>panel('🤖 Автоматизация',[['autoGo','Сами выезжать по выигранным нарядам во время выезда из парка'],['autoRepair','После наряда сразу чинить узлы ниже 55'],['autoTo','Раз в неделю отправлять на ТО']].map(([k,n])=>`<p><label><input type="checkbox" data-set="${k}" ${S.set[k]?'checked':''}>${n}</label></p>`).join('')+'<p class="muted">Выезд считается по расписанию, даже если игра была закрыта: всё засчитается при следующем входе. Ремонт и ТО срабатывают, пока игра открыта.</p>')
 };
-parkViews.rhino=()=>panel('🦏 Служба «Носорог»',`<img src="${SPRITES.kamaz}" alt="Тягач КамАЗ" style="display:block;height:170px;max-width:100%;object-fit:contain;margin:0 auto"><p>Техническая помощь на КамАЗе. Если на линии ломаются штанги, колёса или компрессор, «Носорог» сам выезжает из парка, берёт троллейбус на сцепку и тянет в парк. Вызов стоит ${rub(TOW)}.</p>`)
-  +panel('Сейчас на выезде',S.buses.filter(b=>b.job?.kind==='tow').map(b=>`<p><b>№${b.number}</b> · ${NODES[b.job.node][0]} · ${towState(b.job,b.park).text} · <span data-end="${b.job.end}">${left(b.job)}</span></p>`).join('')||'<p class="muted">Все троллейбусы целы.</p>');
+parkViews.rhino=()=>panel('🦏 Служба «Носорог»',`<img src="${SPRITES.kamaz}" alt="Тягач КамАЗ" style="display:block;height:170px;max-width:100%;object-fit:contain;margin:0 auto"><p>Техническая помощь на КамАЗе. Если на линии ломаются штанги, колёса или компрессор, «Носорог» сам выезжает из парка, берёт троллейбус на сцепку и тянет в парк. Вызов стоит ${rub(TOW)}${S.cartel?`, для вашего клана «${esc(S.cartel.name)}» ${rub(TOW_MATE)}`:''}.</p>`)
+  +panel('Сейчас на выезде',S.buses.filter(b=>b.job?.kind==='tow').map(b=>`<p><b>№${b.number}</b> · ${NODES[b.job.node][0]} · ${towState(b.job,b.park).text} · <span data-end="${b.job.end}">${left(b.job)}</span></p>`).join('')||'<p class="muted">Все ваши троллейбусы целы.</p>')
+  +(S.cartel?panel('Выезды клана',others.filter(o=>isMate(o.id.split('_').slice(1,-1).join('_'))&&o.job?.kind==='tow').map(o=>`<p><b>№${o.number}</b> · ${esc(o.player)} · ${towState(o.job,o.park).text}</p>`).join('')||'<p class="muted">У участников всё цело.</p>'):'');
 const baseViews={
   parks:()=>panel('📚 База',`Ваших машин в строю: ${S.buses.length}.`)+panel('',Object.entries(PARKS).map(([k,p])=>`<p><b>${p.name}</b><br><span class="muted">${p.addr}</span><br>Ваших троллейбусов: ${inPark(k)}<br>${btn('👥 Кто в парке','parksheet:'+k)}</p>`).join('')),
   models:()=>panel('🚎 Модели','<div class="grid">'+Object.entries(MODELS).map(([k,m])=>`<div class="card"><img src="${SPRITES[k]}" alt=""><b>${m.name}</b><br><span class="muted">у вас: ${S.buses.filter(b=>b.model===k).length}${m.auto?' · автономный ход':''}</span></div>`).join('')+'</div>'),
@@ -807,6 +840,7 @@ const meViews={
       <p><label><input type="checkbox" data-set="accent" ${S.set.accent?'checked':''}>Цвета приложения как у основного троллейбуса ⭐</label></p>
       <p><label><input type="checkbox" data-set="newyear" ${S.set.newyear?'checked':''}>Новогоднее оформление: гирлянда и снег</label></p>`),
   top:()=>ratingView(),
+  cartel:()=>cartelView(),
   events:()=>panel('🔔 События',logList(S.log,x=>esc(x.text),'Событий пока нет.')),
   notify:()=>panel('✉️ Уведомления',`<p><label><input type="checkbox" data-set="toasts" ${S.set.toasts?'checked':''}>Всплывающие сообщения о нарядах и ремонте</label></p>`)+panel('🤖 Сообщения от бота в Telegram',`<p><label><input type="checkbox" data-set="botShift" ${S.set.botShift?'checked':''}>Начало и конец смены со сводкой</label></p><p><label><input type="checkbox" data-set="botPay" ${S.set.botPay?'checked':''}>Зарплата водителей за сутки (в 09:00)</label></p><p class="muted">Напишите боту /start, чтобы он мог присылать вам сообщения.</p>`),
   account:()=>panel('☁️ Синхронизация',cloudOn?'<p>Включена: прогресс привязан к вашему аккаунту Telegram и общий для телефона и компьютера.</p>':'<p class="muted">Выключена. Она работает, когда игра открыта внутри Telegram (кнопкой бота), в свежей версии приложения.</p>')+panel('🔑 Аккаунт',`<textarea id="dump" rows="4" placeholder="Текст сохранения"></textarea><div class="row">${btn('Показать','export')}${btn('Загрузить','import')}${btn('Начать заново','reset')}</div>`)+panel('🛠️ Администратор',S.dev
@@ -833,7 +867,7 @@ const pages={
   park:()=>pills('park',[['buses','🚎 Троллейбусы'],['mine','📋 Мои наряды'],['plan','🗓️ График'],['park','🏠 Мой парк'],['routes','📍 Маршруты'],['drivers','👤 Водители'],['reserve','⛑️ Резерв'],['factory','🏭 Заводы'],['market','🏬 Площадка'],['rules','📖 Правила'],['auto','🤖 Автоматизация'],['rhino','🦏 Носорог']])+parkViews[sub.park](),
   jobs:()=>`<div class="seg"><button data-a="sub:jobs:take" class="${sub.jobs==='take'?'main':''}">🔨 Торги</button><button data-a="sub:jobs:routes" class="${sub.jobs==='routes'?'main':''}">📊 Маршруты</button></div>`+(sub.jobs==='routes'?routeList():jobList()),
   base:()=>pills('base',[['parks','🏠 Парки'],['models','🚎 Модели'],['news','🕘 Новое'],['search','🔎 Поиск']])+baseViews[sub.base](),
-  me:()=>pills('me',[['about','👤 Обо мне'],['top','🏆 Рейтинг'],['events','🔔 События'],['notify','✉️ Уведомления'],['account','🔑 Аккаунт'],['friends','🎁 Друзья'],['help','💬 Помощь']])+meViews[sub.me]()
+  me:()=>pills('me',[['about','👤 Обо мне'],['top','🏆 Рейтинг'],['events','🔔 События'],['notify','✉️ Уведомления'],['account','🔑 Аккаунт'],['cartel','🤝 Клан'],['friends','🎁 Друзья'],['help','💬 Помощь']])+meViews[sub.me]()
 };
 const sheets={
   test:r=>{const list=S.buses.filter(b=>!b.job&&(!AUTO.has(r)||MODELS[b.model].auto)),d=freeDrivers().length;return `<h2>🧭 Обкатка маршрута №${r}</h2><p>${esc(ROUTES[r][0])} – ${esc(ROUTES[r][1])}</p><p class="muted">Один круг (${TRIP[r][1]} мин) и парковые рейсы. После возвращения маршрут открывается навсегда.</p><div class="row">${d?list.map(b=>btn(`№${b.number} ${MODELS[b.model].name}`,`testgo:${r}:${b.id}`,'main')).join('')||(AUTO.has(r)?'Нужен свободный троллейбус ТУАХ.':'Нет свободных троллейбусов.'):'Все водители заняты.'}</div>${btn('Закрыть','close')}`},
@@ -843,7 +877,7 @@ const sheets={
   history:()=>`<h2>📒 История баланса</h2>${logList(S.hist,x=>`${esc(x.label)}: <b>${x.d>0?'+':''}${rub(x.d)}</b>`,'Операций пока нет.')}${btn('Закрыть','close')}`,
   xp:()=>`<h2>⭐ Уровень ${level()}</h2><p>Опыт: ${S.xp}. До ${level()+1} уровня: ${xpFor(level()+1)-S.xp}.</p><p class="muted">Полный наряд даёт около 100 опыта, обкатка 50.</p>${Object.values(MODELS).sort((a,b)=>a.lvl-b.lvl).map(m=>`<p>${level()>=m.lvl?'✅':'🔒'} ${m.lvl} ур. · ${m.name}</p>`).join('')}${btn('Закрыть','close')}`,
   bus:id=>{const b=bus(id),m=MODELS[b.model],busy=!!b.job;return `<canvas id="big" data-bus="${id}"></canvas><h2>${m.name} №${b.number}</h2><p>${state(b)}<br>Вместимость ${m.cap} чел. · пробег после КР ${Math.round(b.km||0)} км · автономный ход: ${m.auto?'есть':'нет'}</p>
-    <div class="row">${btn(S.set.main===id?'⭐ Основной':'Сделать основным','main:'+id)}${claimOf(b.id)&&!busy?btn('Занят: наряд '+claimOf(b.id),'','',true):btn('Взять наряд','routes:'+id,'main',busy||b.broken)}${btn('ТО · '+rub(price(b,'to'))+sale(SERVICE,'to'),`srv:${id}:to`,'',busy)}${btn('КР на ПТЗ, 5 ч · '+rub(price(b,'kr'))+sale(SERVICE,'kr'),`srv:${id}:kr`,'',busy)}</div>
+    <div class="row">${btn(S.set.main===id?'⭐ Основной':'Сделать основным','main:'+id)}${btn('Взять наряд','routes:'+id,'main',b.broken)}${btn('ТО · '+rub(price(b,'to'))+sale(SERVICE,'to'),`srv:${id}:to`,'',busy)}${btn('КР на ПТЗ, 5 ч · '+rub(price(b,'kr'))+sale(SERVICE,'kr'),`srv:${id}:kr`,'',busy)}</div>
     ${b.job?.kind==='naryad'?btn('🗓️ Расписание',`sched:${b.job.route}:${b.job.n}:${b.job.D}:${Math.max(b.job.first,Math.min(b.job.laps-1,Math.floor((gmin()-b.job.s)/cycle(b.job.route))))}:${id}`,'main'):''}<h2>Водитель</h2><select id="drv" data-bus-id="${id}" ${busy?'disabled':''}>${b.driver?'':'<option value="">Без своего водителя</option>'}${S.drivers.map(d=>`<option value="${d.id}" ${d.id===b.driver?'selected':''}>${driverName(d)}, ${d.cls} класс</option>`).join('')}</select><h2>Узлы: риск</h2><p class="muted">Ремонт занимает 20–60 мин на канаве: занято ${pitsBusy(b.park)} из ${pits(b.park)}.${PARK_DISC[b.park]?` Скидка дальнего парка ${PARK_DISC[b.park]*100}%.`:''}${isNight()?' Сейчас ночной тариф ×1,5.':''}</p><p class="muted">Шанс поломки на наряде ~200 км: <b>${risk(b)}%</b></p>${Object.entries(NODES).map(([k,[title,,,type]])=>{const h=b.nodes[k];return `<div class="node"><div>${title}<br><span class="muted">${ON_BREAK[type]}${b.tape[k]?' · на изоленте':''}</span></div>${riskBar(h,50)}<b>${wearRisk(h)}%</b><div class="row">${btn('Изолента',`tape:${id}:${k}`,'',busy||h>=70||b.tapeN[k]>=2)}${btn('Ремонт '+rub(fixCost(b,k))+sale(NODES[k],1),`fix:${id}:${k}`,'',busy||h>=100)}</div></div>`}).join('')}
     <div class="row">${btn('Починить всё · '+rub(Object.keys(NODES).reduce((a,k)=>a+fixCost(b,k),0))+repairSale(b,Object.keys(NODES)),'fixall:'+id,'main',busy)}${btn('❓ Как изнашиваются и ломаются узлы','sheet:nodes')}</div><h2>Модернизация</h2><p class="muted">Каждая занимает ${MODTIME.min} мин, всё это время троллейбус не выезжает.</p><div class="row">${Object.entries(MODS).map(([k,[n,c]])=>btn(b.mods.includes(k)?'✅ '+n:`${n} · ${rub(c)}${sale(MODS[k],1)}`,`mod:${id}:${k}`,'',busy||b.mods.includes(k))).join('')}</div>
     <h2>Окраска · ${rub(EXTRA.paint)}${sale(EXTRA,'paint')} за часть</h2>${Object.entries(PARTS).map(([part,title])=>`<p>${title}</p><div class="paint">${COLORS.map(c=>`<button data-a="paint:${id}:${part}:${c}" class="${b.paint?.[part]===c?'sel':''}" style="background:${c}" aria-label="${title} ${c}"></button>`).join('')}<input type="color" data-paint="${id}:${part}" value="${b.paint?.[part]||'#1565d8'}" aria-label="${title}: свой цвет"></div>`).join('')}<div class="row">${btn('Заводская окраска (бесплатно)','paint:'+id+':all:')}</div>
@@ -859,18 +893,21 @@ const sheets={
     const args=[r,n,D,b.id].join(':');let action='';
     if(!unlocked(r))action=btn('🧭 Отправить на обкатку','testask:'+r,'main');
     else if(won)action=btn('🚎 Выехать','go:'+[b.id,r,n,D].join(':'),'main',!cur||!!b.job);
-    else if(!taken(r,n,D)&&p.first<laps(r,n)&&!(au&&au.ends<=now())&&(ONLINE||!S.lost[key]))action=free?btn('Взять без торгов · '+rub(v.price),'take:'+args,'main',!cur):btn(au?'🔨 Перебить ставку':'🔨 Торги · от '+rub(v.price),'auction:'+args,'main',!cur);
+    else if(!taken(r,n,D)&&p.first<laps(r,n)&&!(au&&au.ends<=now())&&(ONLINE||!S.lost[key]))action=au&&!free&&isMate(au.uid)?btn('🤝 Ведёт участник клана','close','',true):free?btn('Взять без торгов · '+rub(v.price),'take:'+args,'main',!cur):btn(au?(au.uid===session?.uid?'🔨 Поднять ставку':'🔨 Перебить ставку'):'🔨 Торги · от '+rub(v.price),'auction:'+args,'main',!cur);
     return `<h2>Наряд ${r}/${n} ${KIND[kindOf(n)]} · ${dm(D)}</h2><p>${esc(ROUTES[r][0])} – ${esc(ROUTES[r][1])}<br>${hm(a)}–${hm(z)} · кругов ${Math.max(0,laps(r,n)-p.first)} · ${st}${won?`<br>Выезд из парка: <b>${hm(outAt(won,b.park))}</b>${S.set.autoGo?' (сам)':''}`:''}</p>
       <h2>Каким троллейбусом — по выгоде</h2><div class="pick">${list.map(o=>`<button data-a="pickbus:${o.x.id}" class="${o===cur?'sel':''} ${o.lock?'lock':''}" ${o.lock?'disabled':''}>${o===open[0]?'<span class="best">лучший</span>':''}<canvas data-bus="${o.x.id}"></canvas><b>№${o.x.number}</b><br><span class="muted">мест ${MODELS[o.x.model].cap}</span><br><span class="${o.profit<0?'neg':'good'}">${rub(o.profit)}</span><br><span class="muted">${o.lock?(o.lock.startsWith('Занят')?'<i class="busy">Занят</i><br>'+o.lock.slice(7):'🔒 '+o.lock):'⚠ поломка '+risk(o.x,Math.max(0,laps(r,n)-p.first)*kmOf(r))+'%'}</span></button>`).join('')}</div>
       <div class="sum"><div>Выручка <b>${rub(v.c.gross)}</b></div><div>Расходы <b>${rub(v.c.pay+v.c.fine+v.c.wear+v.c.dead)}</b><br><span class="muted">водитель ${rub(v.c.pay)}, износ ${rub(v.c.wear)}, парковый рейс ${rub(v.c.dead)}${v.c.fine?', штрафы '+rub(v.c.fine):''}</span></div><div style="grid-column:1/-1">🅿️ Парковый рейс: ${deadKm(b.park,r)} км, ${lead(b.park,r)} мин в каждую сторону</div><div>Цена <b>${rub(v.price)}</b></div><div>Прибыль ≈ <strong class="${v.profit<0?'bad':''}">${rub(v.profit)}</strong></div></div>
-      <div class="row">${btn('Расписание','sched:'+[r,n,D,p.first<laps(r,n)?p.first:0,b.id].join(':'))}${btn('Закрыть','close')}${action}</div>`},
+      <div class="row">${btn('Расписание','sched:'+[r,n,D,p.first<laps(r,n)?p.first:0,b.id].join(':'))}${btn('Закрыть','close')}${action}${won&&S.cartel?btn('🤝 Отдать клану','cart:give:'+[r,n,D].join(':')):''}</div>`},
   bids:(r,n,D,busId)=>{n=+n;D=+D;const key=nkey(r,n,D),a=auc[key],me=session?.uid,min=minBid(r,n,D),b=bus(+busId);
     if(a&&a.ends<=now())return `<h2>Торги окончены</h2><p>Победил: ${a.uid===me?'вы':esc(String(a.name))} · ${rub(a.price)}</p>${btn('Закрыть','close')}`;
     const list=Object.entries(a?.bids||{}).sort((x,y)=>y[1].p-x[1].p).map(([u,v])=>`<p>${u===me?'<b>Вы</b>':esc(String(v.n).slice(0,24))}: ${rub(v.p)}</p>`).join('');
-    return `<h2>🔨 Торги: наряд ${r}/${n} · ${dm(D)}</h2><p>${a?`Текущая цена: <b>${rub(a.price)}</b><br>Лидирует: ${a.uid===me?'вы':esc(String(a.name))}<br>До конца: <b>${span(a.ends-now())}</b> (${when(a.ends)})`:`Ставок ещё нет. Торги закончатся ${when(endsFor(r,n,D))}`}</p>
+    const lead_=a&&a.uid===me,args=[r,n,D,busId].join(':'),fits_=S.buses.filter(x=>x.id===+busId||!busLock(x,r,n,D));
+    return `<h2>🔨 Торги: наряд ${r}/${n} · ${dm(D)}</h2><p>${a?`Текущая цена: <b>${rub(a.price)}</b><br>Лидирует: ${lead_?'вы':esc(String(a.name))}<br>До конца: <b>${span(a.ends-now())}</b> (${when(a.ends)})`:`Ставок ещё нет. Торги закончатся ${when(endsFor(r,n,D))}`}</p>
       <p class="muted">Ожидаемый доход с наряда: ${rub(estimate(b,r,n,D))}. Ставка сразу резервируется и вернётся, если вас перебьют. Доступно: ${rub(S.money+(S.holds[key]?.price||0))}.</p>
-      <label for="bidsum">Ваша ставка, ₽ (не меньше ${rub(min)})</label><input id="bidsum" type="number" inputmode="numeric" min="${min}" step="100" value="${Math.max(min,+bidDraft||0)}">
-      <div class="row">${btn('Поставить','offer:'+[r,n,D,busId].join(':'),'main')}${btn('Закрыть','close')}</div>${list}`},
+      <label for="bidbus">Троллейбус</label><select id="bidbus">${fits_.map(x=>`<option value="${x.id}" ${x.id===+busId?'selected':''}>№${x.number} ${MODELS[x.model].name}</option>`).join('')}</select>
+      <label for="bidsum">Ваша ставка, ₽ (не меньше ${rub(min)})</label><div class="step"><button data-a="bidstep:-100:${args}" aria-label="Меньше на 100">−</button><input id="bidsum" type="number" inputmode="numeric" min="${min}" step="100" value="${Math.max(min,+bidDraft||0)}"><button data-a="bidstep:100:${args}" aria-label="Больше на 100">+</button></div>
+      <div class="row">${btn('Расписание','sched:'+[r,n,D,0,''].join(':'))}${btn('📊 Подробно','job:'+[r,n,D].join(':'))}${btn('Закрыть','close')}</div>
+      <div class="row">${a&&isMate(a.uid)?btn('🤝 Ставку участника клана не перебить','close','',true):btn(lead_?'Поднять':'Ставка','offer:'+args,'main')}</div>${list}`},
   sched:(r,n,D,lap,ref)=>{n=+n;D=+D;const c=cycle(r),[a,z]=shift(r,n),b=findBus(ref),j=b?.job?.route===r&&b.job.n===n&&b.job.D===D?b.job:null,pl=plan(r,n,D),k=Math.max(0,Math.min(laps(r,n)-1,+lap)),start=pl.s+k*c,nxt=j&&nextStop(j),park=b?b.park:parkOf(r),ld=j?j.lead:lead(park,r),first=j?j.first:pl.first;
     return `<h2>Расписание ${r}/${n} · ${dm(D)}: ${hm(a)} – ${hm(z)}</h2><p>Круг ${k+1} из ${laps(r,n)}</p><p class="muted">Парковые рейсы: выезд из парка ${hm(pl.s+first*c-ld)}, заезд ${hm(pl.s+(laps(r,n)-1)*c+TRIP[r][1]+ld)}</p><div class="row">${btn('◀ Раньше','sched:'+[r,n,D,k-1,ref].join(':'),'',k<1)}${btn('Позже ▶','sched:'+[r,n,D,k+1,ref].join(':'),'',k+1>=laps(r,n))}${btn('Закрыть','close')}</div>`
       +(paths[r]?'':'<p class="muted">Остановки ещё не загружены из OpenStreetMap: показаны только конечные.</p>')
@@ -917,6 +954,7 @@ function question(c,x,y,z,w){const m=S&&{
     paint:()=>y==='all'?'Вернуть заводскую окраску?':bus(+x).paint?.[y]===z?'':`Покрасить «${PARTS[y]}» за ${rub(EXTRA.paint)}?`,
     go:()=>`Выпустить троллейбус на наряд ${y}/${z}?`,testgo:()=>`Отправить троллейбус на обкатку маршрута ${x}?`,
     move:()=>`Переехать в ${PARKS[x].name} за ${rub(EXTRA.move)}?`,sell:()=>`Продать №${bus(+x).number} за ${rub(sellPrice(bus(+x)))}?`,
+    cart:()=>({leave:'Выйти из клана? Ваши лоты вернутся к вам.',kick:'Исключить игрока из клана?',del:'Удалить клан?',give:`Отдать наряд ${y}/${z} участнику клана? Он заплатит вам цену наряда.`,sell:`Выставить троллейбус за ${rub(Number(cSellPrice)||0)}?`,take:'Забрать этот лот?'})[x]||'',
     code:()=>'Применить код?',import:()=>'Заменить текущий прогресс сохранением из поля?'}[c];return m?m():''}
 let waiting=null;
 function ask(text,run,preview){waiting=run;const cv=$('cprev');cv.style.display=preview?'block':'none';if(preview)draw(cv,preview);$('ctext').textContent=text;$('confirm').style.display='flex'}
@@ -924,8 +962,9 @@ $('cyes').onclick=()=>{$('confirm').style.display='none';const f=waiting;waiting
 $('cno').onclick=()=>{$('confirm').style.display='none';waiting=null};
 function act(a,sure){const[c,x,y,z,w,v]=a.split(':');const before=S?.money;
   if(!sure){const q=question(c,x,y,z,w);if(q){let pv=null;if(c==='paint'&&y!=='all'){const b=bus(+x);pv={...b,paint:{...b.paint,[y]:z}}}else if(c==='set'){const b=bus(+x);pv={...b,[y]:z}}return ask(q,()=>act(a,true),pv)}}
-  if(c==='rank'){rankTab=a.slice(5)}
-  else if(c==='sub'){sub[x]=y;$('p-'+x).scrollTop=0;if(x==='me'&&(y==='top'||y==='account'))refreshPlayers()}
+  if(c==='rank'){rankTab=a.slice(5);if(rankTab==='cartels')setTimeout(freshCartels,0)}
+  else if(c==='cart'){cartAct(x,y,z,w).catch(e=>toast(e.message)).finally(render);return}
+  else if(c==='sub'){sub[x]=y;$('p-'+x).scrollTop=0;if(x==='me'&&(y==='top'||y==='account'))refreshPlayers();if(x==='me'&&y==='cartel')setTimeout(freshCartels,0)}
   else if(c==='sheet')sheet=[x];
   else if(c==='main')S.set.main=+x;
   else if(c==='theme')S.set.theme=x;
@@ -971,6 +1010,7 @@ function act(a,sure){const[c,x,y,z,w,v]=a.split(':');const before=S?.money;
   else if(c==='devlvl'){if(!S.dev)fail('Нет доступа');addXp(xpFor(level()+1)-S.xp,false)}
   else if(c==='devskip'){if(!S.dev)fail('Нет доступа');S.buses.forEach(b=>{if(b.job)b.job.end=Date.now()});S.orders.forEach(o=>o.ready=Date.now());tick()}
   else if(c==='auction'){if(ONLINE){check(x,+y,+z,+w);if(AUTO.has(x)&&!MODELS[bus(+w).model].auto)fail('Нужен троллейбус с автономным ходом (ТУАХ)');bidDraft='';sheet=['bids',x,y,z,w];pullAuctions().then(render,report)}else{openAuction(x,+y,+z,+w);if(S.auc?.key===nkey(x,+y,+z))sheet=['auction']}}
+  else if(c==='bidstep'){const min=minBid(y,+z,+w),i=$('bidsum');bidDraft=String(Math.max(min,(Number(i.value)||min)+Number(x)));i.value=bidDraft;return}
   else if(c==='bid'){bid(+x);if(!S.auc)sheet=null}
   else if(c==='quit'){quit();sheet=null}
   else if(c==='page')pageNo=+x;
@@ -993,12 +1033,14 @@ function act(a,sure){const[c,x,y,z,w,v]=a.split(':');const before=S?.money;
   else if(c==='reset'){if(!confirm('Удалить парк и начать заново?'))return;if(S.cmdT)ls('spb-cmdt',String(S.cmdT));const done=()=>location.reload();S=null;ls(KEY,null);if(cloudOn){cloudMeta().then(m=>cloudWrite(m,true)).then(done,done)}else done();return}
   if(S&&before!==undefined&&c!=='import')money({srv:'Обслуживание',order:'Заказ на заводе',number:'Смена номера',take:'Наряд',up:'Улучшение парка',hire:'Найм водителя',mod:'Модернизация',set:'Кастомизация',paint:'Покраска',bid:'Торги за наряд',fix:'Ремонт узла',fixall:'Ремонт узлов',code:'Приглашение',sell:'Продажа',move:'Переезд',devmoney:'Режим разработчика',own:'Режим разработчика'}[c]||'Операция',S.money-before);
   if(S){if(c==='take'||c==='testgo'||c==='go')tick();save();render()}if(!['rank','tab','sub','flt','page','info','sched','job','close','mp','find','size','filters','pickbus','mini','parksheet'].includes(c))pushSoon()}
-document.addEventListener('input',e=>{const i=e.target.id;if(i==='bidsum')bidDraft=e.target.value;if(i==='gsum')grantSum=e.target.value;if(i==='glvl')grantLvl=e.target.value;if(i==='ppct')pricePct=e.target.value;
+document.addEventListener('input',e=>{const i=e.target.id;if(i==='cname')cName=e.target.value;if(i==='ctag')cTag=e.target.value;if(i==='cchat')cChat=e.target.value;if(i==='cprice')cSellPrice=e.target.value;if(i==='bidsum')bidDraft=e.target.value;if(i==='gsum')grantSum=e.target.value;if(i==='glvl')grantLvl=e.target.value;if(i==='ppct')pricePct=e.target.value;
   const d=e.target.dataset,key=d.price||d.pct,f=key&&isPrice(key)&&FIELDS.find(x=>x.key===key);
   if(f){const other=document.querySelector(`[data-${d.price?'pct':'price'}="${key}"]`),v=Number(e.target.value);if(other&&e.target.value!=='')other.value=d.price?toPct(v,f.def):Math.max(0,Math.round(f.def*(1+v/100)))}});
-document.addEventListener('change',e=>{if(e.target.id==='gwho'){grantTo=e.target.value;grantBus='';render()}if(e.target.id==='gbus')grantBus=e.target.value;if(e.target.id==='pgrp')priceGroup=e.target.value});
+document.addEventListener('change',e=>{if(e.target.id==='gwho'){grantTo=e.target.value;grantBus='';render()}if(e.target.id==='gbus')grantBus=e.target.value;if(e.target.id==='pgrp')priceGroup=e.target.value;
+  if(e.target.id==='bidbus'&&sheet?.[0]==='bids'){const id=+e.target.value,key=nkey(sheet[1],+sheet[2],+sheet[3]);sheet[4]=String(id);if(S.holds[key]){S.holds[key].bus=id;save();toast('Троллейбус на этот наряд изменён')}render()}});
 document.addEventListener('change',e=>{if(e.target.id==='drv'){if(e.target.value)try{act(`setdrv:${e.target.dataset.busId}:${e.target.value}`)}catch(err){toast(err.message);render()}return}const pt=e.target.dataset?.paint;if(pt){try{act(`paint:${pt}:${e.target.value}`)}catch(err){toast(err.message)}return}
   const mk=e.target.dataset?.map;if(mk){S.set.map[mk]=e.target.checked;save();markers()}const k=e.target.dataset?.set;if(k){S.set[k]=e.target.checked;save();render();if(k==='hideTop'||k.startsWith('bot'))pushSoon()}
+  if(e.target.id==='csell')cSellBus=e.target.value;if(e.target.id==='cclosed')cClosed=e.target.checked;
   if(e.target.id==='pick'){pick=+e.target.value;pageNo=0;render()}
   if(e.target.id==='froute'){flt.route=e.target.value;pageNo=0;render()}
   if(e.target.id==='kind'){flt.kind=+e.target.value;pageNo=0;render()}
@@ -1053,7 +1095,7 @@ function settle(){if(!S||!session)return;const me=session.uid;let changed=false;
     if(a.uid!==me){S.money+=h.price;money('Возврат ставки',h.price);delete S.holds[key];changed=true;note(`🔨 Вас перебили на наряде ${a.r}/${a.n} (${dm(a.D)}): ${String(a.name).slice(0,24)}, ${rub(a.price)}. Ставка возвращена.`)}}
   for(const[key,a]of Object.entries(auc)){if(a.uid!==me||a.ends>now()||S.claimedKeys[key]||S.won[key]||taken(a.r,a.n,a.D)||a.D<today()-1)continue;
     let h=S.holds[key];if(!h){if(S.money<a.price)continue;S.money-=a.price;h={price:a.price}}
-    const own=h.bus!=null&&!claimOf(h.bus,key)?h.bus:S.buses.find(b=>!b.job&&!claimOf(b.id,key))?.id;
+    const own=h.bus!=null&&!claimOf(h.bus,key)?h.bus:S.buses.find(b=>!claimOf(b.id,key))?.id;
     S.won[key]={r:a.r,n:a.n,D:a.D,price:a.price,bus:own,at:gmin(a.ends),first:h.first??plan(a.r,a.n,a.D).first};S.claimedKeys[key]=a.D;delete S.holds[key];changed=true;note(`🏆 Вы выиграли наряд ${a.r}/${a.n} (${dm(a.D)}) за ${rub(a.price)}`)}
   if(changed){tick();save()}}
 function freshAuctions(){if(!S||document.hidden)return;pullAuctions().then(()=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;if(tab==='jobs'||sheet?.[0]==='bids')render();else header()}).catch(report)}
@@ -1065,7 +1107,7 @@ async function sendBid(key,r,n,D,price,ends){const me=await login();if(!linked){
   await api(`${DB}/auctions/${aid(r,n,D)}.json?auth=${me.token}`,{method:'PATCH',body:JSON.stringify(body)});wrote=performance.now()}
 async function placeBid(r,n,D,busId,sum){if(busyBid)return;busyBid=true;
   try{await login();await pullAuctions();const key=check(r,n,D,busId),a=auc[key],min=minBid(r,n,D),price=Math.round(sum),held=S.holds[key]?.price||0;
-    if(a&&a.ends<=now())fail('Торги уже окончены');if(!(price>=min))fail('Ставка должна быть не меньше '+rub(min));if(S.money+held<price)fail('Не хватает денег: доступно '+rub(S.money+held));
+    if(a&&a.ends<=now())fail('Торги уже окончены');if(a&&ONLINE){await pullCartels();if(isMate(a.uid))fail('Наряд ведёт участник вашего клана: перебить нельзя')}if(!(price>=min))fail('Ставка должна быть не меньше '+rub(min));if(S.money+held<price)fail('Не хватает денег: доступно '+rub(S.money+held));
     // ставка в последние 5 минут продлевает торги
     const ends=a?Math.max(a.ends,Math.round(now()+5*60000)):endsFor(r,n,D);
     try{await sendBid(key,r,n,D,price,ends)}catch(e){await pullAuctions();fail(/denied/i.test(e.message)?'Ставку уже перебили или торги закрыты':e.message)}
@@ -1080,11 +1122,11 @@ async function takeShared(key,r,n,D,busId){if(busyBid)return;busyBid=true;
 async function push(){if(!ONLINE||!S||S.banned)return;const me=await login();if(!linked&&tgUser?.id){linked=true;linkTelegram(me)}await syncNumbers(me);
   const list=S.buses.map(b=>{const o={model:b.model,number:b.number,livery:'get',paint:b.paint||{},park:b.park};const cur=b.job?.kind==='naryad'||b.job?.kind==='test'?b.job:null,plans=[];
     const pack=(j,driver)=>({route:j.route,n:j.n||0,D:j.D??today(),s:j.s,first:j.first,laps:j.laps,lead:j.lead,driverName:driverName({id:driver})});
-    if(cur)plans.push(pack(cur,cur.driver));else if(special(b.job)){const{kind,route,n,node,pos,at,t,end}=b.job;plans.push({kind,route,n,node,pos,at,t,end,driverName:''})}
+    if(cur)plans.push(pack(cur,cur.driver));else if(special(b.job)){const{kind,route,n,node,pos,at,t,end,tpark,t2,tag}=b.job;plans.push({kind,route,n,node,pos,at,t,end,tpark,t2,tag,driverName:''})}
     const d=freeDrivers()[0]||S.drivers[0];
     if(S.set.autoGo&&d)for(const w of Object.values(S.won).filter(w=>w.bus===b.id&&unlocked(w.r)&&(!AUTO.has(w.r)||MODELS[b.model].auto)&&!b.broken).sort((x,y)=>outAt(x,b.park)-outAt(y,b.park)).slice(0,6)){const p=plan(w.r,w.n,w.D);plans.push(pack({route:w.r,n:w.n,D:w.D,s:p.s,first:w.first??p.first,laps:laps(w.r,w.n),lead:lead(b.park,w.r)},d.id))}
     if(plans.length){o.job=plans[0];o.driverName=plans[0].driverName;o.next=plans.slice(1)}return o});
-  const body={name:S.name,t:{'.sv':'timestamp'},buses:list,hide:!!S.set.hideTop,money:Math.round(S.money),mail:outbox()};body.lvl=level();if(!S.set.hideTop)body.stat=myStat();
+  const body={name:S.name,t:{'.sv':'timestamp'},buses:list,hide:!!S.set.hideTop,money:Math.round(S.money),mail:outbox()};body.lvl=level();if(S.cartel)body.won=Object.values(S.won).slice(0,10).map(w=>({r:w.r,n:w.n,D:w.D}));if(!S.set.hideTop)body.stat=myStat();
   await api(`${DB}/players/${me.uid}.json?auth=${me.token}`,{method:'PUT',body:JSON.stringify(body)})}
 const pushSoon=()=>{if(!ONLINE)return;clearTimeout(pushTimer);pushTimer=setTimeout(()=>push().catch(report),3000)};
 // ----- бортовые номера: /numbers/{номер} = uid владельца -----
@@ -1113,7 +1155,7 @@ function refreshPlayers(){if(!ONLINE||!S||Date.now()-playersAt<5000)return;login
 // игроки без меня; мои данные всегда берутся из игры
 const rivals=()=>Object.entries(allPlayers).filter(([u,p])=>u!==session?.uid&&!BANS[u]&&p&&/^[\w-]{1,64}$/.test(u));
 const busList=p=>Object.values(p.buses||{}).filter(b=>b&&/^\d{4}$/.test(b.number)&&Object.hasOwn(PARKS,b.park));
-function parkRoster(k){const rows=rivals().map(([,p])=>({name:String(p.name).slice(0,24),nums:busList(p).filter(b=>b.park===k).map(b=>b.number)}));
+function parkRoster(k){const rows=rivals().map(([u,p])=>({name:tagOf(u)+String(p.name).slice(0,24),nums:busList(p).filter(b=>b.park===k).map(b=>b.number)}));
   rows.unshift({name:S.name+' (вы)',nums:S.buses.filter(b=>b.park===k).map(b=>b.number)});
   return rows.filter(x=>x.nums.length).sort((a,b)=>b.nums.length-a.nums.length)}
 const lookOf=b=>({model:b.model,paint:b.paint||{},number:b.number});
@@ -1121,13 +1163,14 @@ function cleanLook(l){return Object.hasOwn(MODELS,l?.model)&&/^\d{4}$/.test(l.nu
 const myStat=()=>({earned:Math.round(S.earned),level:level(),buses:S.buses.length,xp:S.xp,seasons:S.seasons,park:S.home,look:lookOf(S.buses.find(b=>b.id===S.set.main)||S.buses[0])});
 function ratingRows(season){const num=v=>Number.isFinite(v)&&v>0?v:0;
   const row=(name,st,park,look,me)=>({me,name,level:num(st.level)||1,buses:num(st.buses),park:Object.hasOwn(PARKS,park)?park:'',look,xp:season?num(st.seasons?.[season]):Number.isFinite(st.xp)?num(st.xp):xpFor(num(st.level)||1)});
-  const rows=rivals().filter(([,p])=>p.stat&&!p.hide).map(([,p])=>row(String(p.name).slice(0,24),p.stat,p.stat.park||busList(p)[0]?.park,cleanLook(p.stat.look||busList(p)[0])));
-  if(!S.set.hideTop){const m=myStat();rows.push(row(S.name,m,m.park,cleanLook(m.look),true))}
+  const rows=rivals().filter(([,p])=>p.stat&&!p.hide).map(([u,p])=>row(tagOf(u)+String(p.name).slice(0,24),p.stat,p.stat.park||busList(p)[0]?.park,cleanLook(p.stat.look||busList(p)[0])));
+  if(!S.set.hideTop){const m=myStat();rows.push(row(tagOf(session?.uid)+S.name,m,m.park,cleanLook(m.look),true))}
   return rows.filter(x=>!season||x.xp).sort((a,b)=>b.xp-a.xp||b.level-a.level)}
 let rankTab='';
 function ratingView(){const season=rankTab,rows=ratingRows(season),mine=rows.findIndex(x=>x.me);
-  const tabs=[['','За всё время'],[seasonKey(),`Сезон ${seasonKey()} · сейчас`],[seasonKey(1),`Сезон ${seasonKey(1)}`]];
+  const tabs=[['','За всё время'],[seasonKey(),`Сезон ${seasonKey()} · сейчас`],[seasonKey(1),`Сезон ${seasonKey(1)}`],['cartels','🤝 Кланы']];
   const line=(x,i)=>`<div class="rank${x.me?' me':''}"><b>${['🥇','🥈','🥉'][i]||i+1}</b><div class="pl">${x.me&&S.pic?`<img class="face" src="${S.pic}" alt="">`:`<span class="face" style="background:hsl(${hash(x.name)%360} 55% 42%)">${esc([...x.name][0]||'?').toUpperCase()}</span>`}${x.look?`<img class="veh" src="${icon(x.look)}" alt="">`:''}<div><b>${esc(x.name)}</b><small>${x.park?PARKS[x.park].name:''}</small></div></div><span>${x.level}</span><span>${x.buses}</span><b>${x.xp}</b></div>`;
+  if(season==='cartels')return panel('🏆 Рейтинг',`<div class="rtabs">${tabs.map(([k,n])=>btn(n,'rank:'+k,rankTab===k?'main':'')).join('')}</div><p class="muted">Сумма опыта всех участников.</p>`+cartelRating());
   return panel('🏆 Рейтинг',`<div class="rtabs">${tabs.map(([k,n])=>btn(n,'rank:'+k,rankTab===k?'main':'')).join('')}</div>
     <p class="muted">${season?'Опыт, набранный за этот месяц.':'Опыт за всё время.'} ${S.set.hideTop?'Вы скрыты из рейтинга.':mine>=0?`Ваше место: <b>${mine+1}</b> из ${rows.length}.`:'В этом сезоне у вас пока нет опыта.'}</p>
     <div class="rank head"><span>#</span><span>Игрок</span><span>Ур.</span><span>Тролл.</span><span>Опыт</span></div>${rows.slice(0,50).map(line).join('')||'<p class="muted">Пока никого.</p>'}${mine>=50?line(rows[mine],mine):''}`)+panel('⚙️ Настройки',hideBox())}
@@ -1163,12 +1206,12 @@ function clean(all,mine){const out=[];
   Object.values(pl.buses||{}).slice(0,60).forEach((b,i)=>{if(!Object.hasOwn(MODELS,b?.model)||!/^\d{4}$/.test(b.number)||!Object.hasOwn(PARKS,b.park))return;
     const t=b.job,broke=t&&(t.kind==='tow'||t.kind==='back')&&Object.hasOwn(ROUTES,t.route)&&Object.hasOwn(NODES,t.node)&&Array.isArray(t.pos)&&t.pos.every(Number.isFinite)&&[t.at,t.t,t.end].every(Number.isFinite)&&t.t<=60&&t.end>Date.now();
     const j=broke?t:[b.job,...Object.values(b.next||{})].filter(x=>!x?.kind&&valid(x)).sort((x,y)=>x.s-y.s)[0];if(!j)return;
-    out.push({id:`p_${uid}_${i}`,player:String(pl.name).slice(0,24),driverName:String(j.driverName||b.driverName).slice(0,30),model:b.model,number:b.number,livery:'get',paint:Object.fromEntries(Object.keys(PARTS).filter(k=>isHex(b.paint?.[k])).map(k=>[k,b.paint[k]])),park:b.park,curtain:'none',wear:0,mods:[],job:broke?{kind:t.kind,route:t.route,n:t.n||0,node:t.node,pos:[t.pos[0],t.pos[1]],at:t.at,t:t.t,end:t.end}:{kind:j.n?'naryad':'test',route:j.route,n:j.n,D:j.D,s:j.s,first:j.first,laps:j.laps,lead:j.lead}})})}
+    out.push({id:`p_${uid}_${i}`,player:String(pl.name).slice(0,24),driverName:String(j.driverName||b.driverName).slice(0,30),model:b.model,number:b.number,livery:'get',paint:Object.fromEntries(Object.keys(PARTS).filter(k=>isHex(b.paint?.[k])).map(k=>[k,b.paint[k]])),park:b.park,curtain:'none',wear:0,mods:[],job:broke?{kind:t.kind,route:t.route,n:t.n||0,node:t.node,pos:[t.pos[0],t.pos[1]],at:t.at,t:t.t,end:t.end,tpark:Object.hasOwn(PARKS,t.tpark)?t.tpark:undefined,t2:Number.isFinite(t.t2)&&t.t2<=60?t.t2:undefined,tag:String(t.tag||'').slice(0,4)}:{kind:j.n?'naryad':'test',route:j.route,n:j.n,D:j.D,s:j.s,first:j.first,laps:j.laps,lead:j.lead}})})}
   return out.slice(0,600)}
 function report(e){if(netError!==e.message){netError=e.message;toast('Общая база: '+e.message)}}
 async function pullPrices(){applyPrices(await api(`${DB}/config/prices.json`))}
 async function sync(){if(!ONLINE||document.hidden)return;let bad=null;const step=async f=>{try{await f()}catch(e){bad=e}};
-  await step(pullPrices);if(!S)return;await step(pullAdmin);await step(push);await step(pullAuctions);await step(async()=>{await pullPlayers();if(tab==='map')markers()});
+  await step(pullPrices);if(!S)return;await step(pullAdmin);await step(push);await step(pullAuctions);await step(async()=>{await pullPlayers();await pullCartels();if(tab==='map')markers()});
   if(bad)report(bad);else netError=''}
 
 let netBusy=false,netText='Проверяю связь…';
@@ -1180,6 +1223,128 @@ async function checkNet(){if(!S?.dev||netBusy)return showNet();netBusy=true;
   }catch(e){netText=ONLINE?'🔴 База недоступна: '+e.message:'🔴 Нет связи с интернетом'}
   netBusy=false;showNet()}
 addEventListener('online',checkNet);addEventListener('offline',checkNet);
+
+// ===== кланы: /cartels/{id} =====
+const CART_MAX=20,TOW_MATE=500;
+let cartels={},cartErr='',cartLoaded=false,cartBusy=false,cName='',cTag='',cClosed=false,cChat='',cSellBus='',cSellPrice='';
+const making=new Set();
+const short=(t,n)=>String(t??'').slice(0,n);
+const members=c=>Object.keys(c?.members||{});
+const myCartel=()=>Object.entries(cartels).find(([,c])=>c?.name&&c.members?.[session?.uid]);
+const isMate=uid=>!!S?.cartel?.mates?.includes(uid);
+const tagOf=uid=>{const c=Object.values(cartels).find(c=>c?.members?.[uid]);return c?.tag?`[${short(c.tag,4)}] `:''};
+const cUrl=async path=>`${DB}/cartels/${path}.json?auth=${(await login()).token}`;
+const cPut=async(path,v)=>api(await cUrl(path),{method:'PUT',body:JSON.stringify(v)});
+const cDel=async path=>api(await cUrl(path),{method:'DELETE'});
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const towCost=()=>S?.cartel?TOW_MATE:TOW;
+// тягач выезжает из ближайшего к поломке парка клана
+function towFrom(park,pos){let best=park;for(const k of S.cartel?.parks||[])if(Object.hasOwn(PARKS,k)&&dist(PARKS[k].pos,pos)<dist(PARKS[best].pos,pos))best=k;return best}
+async function pullCartels(){if(!ONLINE||!S)return;const me=await login(),t0=Date.now();let all;
+  try{all=await api(`${DB}/cartels.json`)||{};cartErr=''}catch(e){cartErr=e.message;return}
+  cartels=Object.fromEntries(Object.entries(all).filter(([id,c])=>/^[\w-]{1,64}$/.test(id)&&c?.name));cartLoaded=true;
+  const mine=myCartel(),had=S.cartel;
+  if(mine){const[id,c]=mine,mates=members(c).filter(u=>u!==me.uid&&/^[\w-]{1,64}$/.test(u));
+    const parks=[...new Set(mates.map(u=>allPlayers[u]?.stat?.park||Object.values(allPlayers[u]?.buses||{})[0]?.park).filter(k=>Object.hasOwn(PARKS,k)))];
+    S.cartel={id,tag:short(c.tag,4),name:short(c.name,24),mates,parks};
+    if(had?.id!==id){note(`🤝 Вы в клане «${S.cartel.name}»`);save();for(const[o,x]of Object.entries(cartels))if(x.req?.[me.uid])cDel(`${o}/req/${me.uid}`).catch(()=>{})}
+    // лишние старые сообщения убирает основатель
+    if(c.owner===me.uid)for(const m of Object.keys(c.chat||{}).sort().slice(0,-40))cDel(`${id}/chat/${m}`).catch(()=>{})}
+  else if(had){delete S.cartel;note(`🚪 Вы больше не в клане «${had.name}»`);save()}
+  await syncOffers(t0).catch(report)}
+function restore(l){
+  if(l.type==='bus'){const b=l.data;if(S.buses.some(x=>x.number===b.number))b.number=newNumber(b.park);b.id=++S.seq;delete b.driver;S.buses.push(b);assignDrivers();return `↩️ Троллейбус №${b.number} снят с площадки клана`}
+  const w=l.data,p=plan(w.r,w.n,w.D);if(gmin()>=p.end)return `⌛ Наряд ${w.r}/${w.n} закончился, пока был на площадке`;
+  S.won[l.key]={...w,first:Math.max(w.first??p.first,Math.ceil((gmin()+lead(S.home,w.r)-p.s)/cycle(w.r)))};return `↩️ Наряд ${w.r}/${w.n} снят с площадки клана`}
+// мои лоты: проданные оплачиваются, отменённые возвращаются
+async function syncOffers(t0){const me=session.uid;
+  for(const[oid,l]of Object.entries(S.listed||{})){if(!S.listed[oid]||making.has(oid)||l.at>=t0)continue;const o=cartels[l.cid]?.offers?.[oid];
+    if(o?.taken&&o.taken!==me){const got=Math.round(l.price*(l.type==='bus'?.95:1));S.money+=got;money('Площадка клана',got);delete S.listed[oid];
+      note(`🤝 ${l.type==='bus'?'Троллейбус №'+l.data.number+' купили':'Наряд '+l.data.r+'/'+l.data.n+' забрали'}: +${rub(got)}`);save();await cDel(`${l.cid}/offers/${oid}`).catch(()=>{})}
+    else if(!o||o.taken===me){const t=restore(l);delete S.listed[oid];note(t);save();if(o)await cDel(`${l.cid}/offers/${oid}`).catch(()=>{})}
+    else if(S.cartel?.id!==l.cid)await cPut(`${l.cid}/offers/${oid}/taken`,me).catch(()=>{})}}
+async function listOffer(type,price,data,key,take_){const me=await login(),cid=S.cartel?.id;if(!cid)fail('Вы не в клане');
+  const oid=rid();S.listed??={};making.add(oid);take_();S.listed[oid]={cid,type,price,data,key,at:Date.now()};assignDrivers();save();
+  try{await cPut(`${cid}/offers/${oid}`,{type,from:me.uid,name:S.name.slice(0,24),price,data});S.listed[oid].at=Date.now();save()}
+  catch(e){restore(S.listed[oid]);delete S.listed[oid];save();fail('Не получилось выставить: '+e.message)}
+  finally{making.delete(oid)}
+  await push().catch(report)}
+// чужие лоты проверяются: чужим данным не доверяем
+function cleanOffer(o){if(!o||o.taken||!Number.isFinite(o.price)||o.price<0||o.price>1e8)return null;const d=o.data;
+  if(o.type==='nar')return d&&Object.hasOwn(ROUTES,d.r)&&Number.isInteger(d.n)&&d.n>=0&&d.n<=narCount(d.r)&&Number.isFinite(d.D)&&gmin()<plan(d.r,d.n,d.D).end?{...o,d:{r:d.r,n:d.n,D:d.D}}:null;
+  if(o.type==='bus')return d&&Object.hasOwn(MODELS,d.model)&&/^\d{4}$/.test(d.number)?{...o,d}:null;
+  return null}
+function cleanBus(d){const num=(v,a,b,def)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):def,opt=(f,v,def)=>Object.hasOwn(OPTIONS[f],v)?v:def;
+  const b={model:d.model,park:S.home,number:d.number,nodes:Object.fromEntries(Object.keys(NODES).map(k=>[k,num(d.nodes?.[k],0,100,90)])),tape:{},tapeN:{},km:num(d.km,0,1e7,0),wear:0,broken:false,mods:(Array.isArray(d.mods)?d.mods:[]).filter(m=>Object.hasOwn(MODS,m)),livery:'get',paint:cleanLook(d)?.paint||{},board:d.board==='white'?'white':'orange',curtain:opt('curtain',d.curtain,'none'),plate:'',owned:['board:orange','board:white','curtain:none'],job:null};
+  for(const k in d.tape||{})if(Object.hasOwn(NODES,k)){b.tape[k]=1;b.tapeN[k]=num(d.tapeN?.[k],0,99,1)}
+  b.owned=[...new Set([...b.owned,'board:'+b.board,'curtain:'+b.curtain])];return b}
+async function takeOffer(oid){await pullCartels();const mine=myCartel();if(!mine)fail('Вы не в клане');const[cid,c]=mine,o=cleanOffer(c.offers?.[oid]),me=session.uid;
+  if(!o||o.from===me)fail('Этого лота уже нет');if(S.money<o.price)fail('Не хватает денег: нужно '+rub(o.price));
+  const seize=async()=>{try{await cPut(`${cid}/offers/${oid}/taken`,me)}catch(e){fail('Лот уже забрали')}};
+  if(o.type==='nar'){const{r,n,D}=o.d,key=nkey(r,n,D),p=plan(r,n,D),first=Math.max(p.first,Math.ceil((gmin()+lead(S.home,r)-p.s)/cycle(r)));
+    if(!unlocked(r))fail('Маршрут чужого парка: сначала обкатка');if(first>=laps(r,n))fail('Наряд почти закончился, уже не успеть');if(S.won[key]||taken(r,n,D))fail('Этот наряд уже ваш');
+    const b=S.buses.find(x=>!claimOf(x.id,key)&&!x.broken&&(!AUTO.has(r)||MODELS[x.model].auto));if(!b)fail('Нет свободного подходящего троллейбуса');
+    await seize();pay(o.price);S.won[key]={r,n,D,price:o.price,bus:b.id,first,at:gmin()};S.claimedKeys[key]=D;money('Наряд у клана',-o.price);toast(`Наряд ${r}/${n} ваш, выйдет №${b.number}`)}
+  else{if(level()<MODELS[o.d.model].lvl)fail(`Эта модель доступна с ${MODELS[o.d.model].lvl} уровня`);if(inPark(S.home)>=slots(S.home))fail('В парке нет мест. Расширьте площадку.');
+    await pullPlayers().catch(()=>{});await pullNumbers();const b=cleanBus(o.d);await seize();b.id=++S.seq;
+    if(b.number[0]!==PARKS[S.home].pre||S.buses.some(x=>x.number===b.number)||NUMS[b.number]&&NUMS[b.number]!==o.from&&NUMS[b.number]!==me)b.number=newNumber(S.home);
+    pay(o.price);S.buses.push(b);assignDrivers();setBroken(b);money('Троллейбус у клана',-o.price);toast(`Троллейбус №${b.number} ваш`)}
+  tick();save();push().catch(report)}
+async function cartAct(x,y,z,w){if(!ONLINE)fail('Нужна общая база');if(cartBusy)return;cartBusy=true;
+  try{const me=await login();if(S.banned)fail('Аккаунт заблокирован');await pullCartels();if(cartErr)fail('Кланы ещё не включены в базе');
+    const mine=myCartel(),[cid,c]=mine||[],own=c?.owner===me.uid,who={name:S.name.slice(0,24),at:Date.now()};
+    const need=()=>mine||fail('Вы не в клане'),boss=()=>own||fail('Это может только основатель');
+    if(x==='create'){if(mine)fail('Вы уже в клане');const name=cName.trim().slice(0,24),tag=cTag.trim().slice(0,4).toUpperCase();if(name.length<3)fail('Название от 3 букв');if(!tag)fail('Придумайте тег до 4 букв');
+      if(Object.values(cartels).some(o=>String(o.name).toLowerCase()===name.toLowerCase()||o.tag===tag))fail('Такое название или тег уже заняты');
+      await cPut(rid(),{name,tag,owner:me.uid,open:!cClosed,created:Date.now(),members:{[me.uid]:who}});cName=cTag=''}
+    else if(x==='join'){if(mine)fail('Сначала выйдите из своего клана');const t=cartels[y]||fail('Клана уже нет');if(members(t).length>=CART_MAX)fail('В клане нет мест');await cPut(`${y}/${t.open?'members':'req'}/${me.uid}`,who);toast(t.open?'Вы вступили':'Заявка отправлена')}
+    else if(x==='unreq')await cDel(`${y}/req/${me.uid}`);
+    else if(x==='leave'){need();const rest=Object.entries(c.members).filter(([u])=>u!==me.uid).sort((a,b)=>a[1].at-b[1].at);
+      if(!own)await cDel(`${cid}/members/${me.uid}`);else if(!rest.length)await cDel(cid);else{await cPut(`${cid}/owner`,rest[0][0]);await cDel(`${cid}/members/${me.uid}`).catch(()=>{})}}
+    else if(x==='kick'){need();boss();await cDel(`${cid}/members/${y}`)}
+    else if(x==='acc'){need();boss();const q=c.req?.[y]||fail('Заявки уже нет');if(members(c).length>=CART_MAX)fail('Нет мест');if(Object.values(cartels).some(o=>o.members?.[y])){await cDel(`${cid}/req/${y}`);fail('Игрок уже в другом клане')}await cPut(`${cid}/members/${y}`,{name:short(q.name,24),at:Date.now()});await cDel(`${cid}/req/${y}`)}
+    else if(x==='rej'){need();boss();await cDel(`${cid}/req/${y}`)}
+    else if(x==='open'){need();boss();await cPut(`${cid}/open`,!c.open)}
+    else if(x==='del'){await api(`${DB}/cartels/${y}.json?auth=${await adm()}`,{method:'DELETE'});toast('Клан удалён')}
+    else if(x==='give'){need();const key=nkey(y,+z,+w),won=S.won[key]||fail('Этого наряда у вас уже нет');await listOffer('nar',won.price,{...won},key,()=>{delete S.won[key];S.claimedKeys[key]=won.D});sheet=null;toast('Наряд на площадке клана')}
+    else if(x==='sell'){need();const b=idle(+cSellBus||fail('Выберите троллейбус')),price=Math.round(Number(cSellPrice));if(claimOf(b.id))fail('На троллейбусе есть наряд или ставка');if(S.buses.length<2)fail('Последний троллейбус продать нельзя');
+      if(!(price>=1000&&price<=MODELS[b.model].price))fail(`Цена от ${rub(1000)} до ${rub(MODELS[b.model].price)}`);
+      await listOffer('bus',price,JSON.parse(JSON.stringify(b)),'',()=>{S.buses=S.buses.filter(o=>o!==b);if(S.set.main===b.id)S.set.main=null});cSellBus=cSellPrice='';toast('Троллейбус на площадке клана')}
+    else if(x==='take')await takeOffer(y);
+    else if(x==='cancel'){need();await cPut(`${cid}/offers/${y}/taken`,me.uid).catch(()=>fail('Лот уже забрали'))}
+    else if(x==='send'){need();const text=cChat.trim().slice(0,200);if(!text)return;await cPut(`${cid}/chat/${rid()}`,{uid:me.uid,name:S.name.slice(0,24),text});cChat=''}
+    await pullCartels();if(x==='join'||x==='create')pushSoon()}
+  finally{cartBusy=false}}
+const narLine=(r,n,D)=>{const[a,z]=shift(r,n);return `${r}/${n} · ${dm(D)} ${hm(a)}–${hm(z)}`};
+const perks=()=>`<p>🦏 «Носорог» участника приезжает по себестоимости: ${rub(TOW_MATE)} вместо ${rub(TOW)}, из ближайшего парка клана.</p><p>🤝 Ставку участника своего клана перебить нельзя.</p><p>🏪 Площадка клана: наряды передаются без штрафа и комиссии, троллейбусы с комиссией 5%.</p><p>📅 Видно, у кого какие наряды и когда.</p><p>💬 Общий чат и место в рейтинге кланов.</p>`;
+function cartelView(){if(!ONLINE)return panel('🤝 Клан','<p class="muted">Кланы работают только с общей базой.</p>');
+  if(cartErr)return panel('🤝 Клан',`<p class="muted">Кланы пока недоступны (${esc(cartErr)}). Администратору нужно опубликовать новые правила базы.</p>`);
+  if(!cartLoaded)return panel('🤝 Клан','<p class="muted">Загружаю…</p>');
+  const me=session.uid,mine=myCartel(),delBtn=id=>S.dev?btn('🗑️ Удалить','cart:del:'+id):'';
+  if(!mine){const list=Object.entries(cartels).sort((a,b)=>members(b[1]).length-members(a[1]).length);
+    return panel('🤝 Кланы',perks())+panel('Кланы игроков',list.map(([id,c])=>`<p><b>[${esc(short(c.tag,4))}] ${esc(short(c.name,24))}</b><br><span class="muted">${members(c).length}/${CART_MAX} · ${c.open?'открытый':'по заявкам'}</span></p><div class="row">${c.req?.[me]?btn('Отозвать заявку','cart:unreq:'+id):btn(c.open?'Вступить':'Подать заявку','cart:join:'+id,'main',members(c).length>=CART_MAX)}${delBtn(id)}</div>`).join('')||'<p class="muted">Пока ни одного. Создайте первый.</p>')
+      +panel('Создать клан',`<input id="cname" maxlength="24" placeholder="Название" value="${esc(cName)}"><input id="ctag" maxlength="4" placeholder="Тег, до 4 букв" value="${esc(cTag)}"><p><label><input type="checkbox" id="cclosed" ${cClosed?'checked':''}>Вступление только по заявке</label></p><div class="row">${btn('Создать','cart:create','main')}</div>`)}
+  const[cid,c]=mine,own=c.owner===me;
+  const people=Object.entries(c.members).sort((a,b)=>a[1].at-b[1].at).map(([u,m])=>{const p=allPlayers[u],won=u===me?Object.values(S.won):Object.values(p?.won||{}).map(x=>x&&{r:x.r,n:x.n,D:x.D}),
+      jobs=u===me?S.buses.filter(b=>b.job?.kind==='naryad').map(b=>b.job):Object.values(p?.buses||{}).map(b=>b?.job).filter(j=>j&&!j.kind&&j.n),
+      rows=[...jobs.map(j=>[j.route,j.n,j.D,'на линии']),...won.filter(Boolean).map(w=>[w.r,w.n,w.D,'взят'])].filter(([r,n,D])=>Object.hasOwn(ROUTES,r)&&Number.isInteger(n)&&n>=0&&n<=narCount(r)&&Number.isFinite(D)&&gmin()<plan(r,n,D).end),
+      seen=new Set();
+    return `<p><b>${own&&u===me||u===c.owner?'👑 ':''}${esc(short(m.name,24))}${u===me?' (вы)':''}</b>${rows.filter(x=>!seen.has(x.slice(0,3).join())&&seen.add(x.slice(0,3).join())).map(([r,n,D,s])=>`<br><span class="muted">${narLine(r,n,D)} · ${s}</span>`).join('')||'<br><span class="muted">нарядов нет</span>'}</p>${own&&u!==me?`<div class="row">${btn('Исключить','cart:kick:'+u)}</div>`:''}`}).join('');
+  const offers=Object.entries(c.offers||{}).map(([oid,o])=>[oid,cleanOffer(o)]).filter(x=>x[1]).map(([oid,o])=>`<p>${o.type==='nar'?`📋 Наряд <b>${narLine(o.d.r,o.d.n,o.d.D)}</b>`:`🚎 <b>${MODELS[o.d.model].name} №${o.d.number}</b> · пробег ${Math.round(+o.d.km||0)} км`}<br><span class="muted">${o.from===me?'ваш лот':esc(short(o.name,24))} · ${rub(o.price)}</span></p><div class="row">${o.from===me?btn('Снять с площадки','cart:cancel:'+oid):btn(o.type==='nar'?'Забрать':'Купить','cart:take:'+oid,'main')}</div>`).join('');
+  const myNar=Object.values(S.won).map(w=>btn(`Отдать ${w.r}/${w.n} (${dm(w.D)}) за ${rub(w.price)}`,`cart:give:${w.r}:${w.n}:${w.D}`)).join('');
+  const sellable=S.buses.filter(b=>!b.job&&!claimOf(b.id));
+  const chat=Object.entries(c.chat||{}).sort((a,b)=>a[0]<b[0]?-1:1).slice(-30).map(([,m])=>`<p><b>${esc(short(m?.name,24))}:</b> ${esc(short(m?.text,200))}</p>`).join('');
+  return panel(`🤝 [${esc(short(c.tag,4))}] ${esc(short(c.name,24))}`,`<p class="muted">Участников ${members(c).length}/${CART_MAX} · ${c.open?'открытый':'по заявкам'}</p>${own?`<div class="row">${btn(c.open?'Сделать по заявкам':'Открыть для всех','cart:open')}</div>`:''}`)
+    +(own&&c.req?panel('📨 Заявки',Object.entries(c.req).map(([u,q])=>`<p>${esc(short(q?.name,24))}</p><div class="row">${btn('Принять','cart:acc:'+u,'main')}${btn('Отклонить','cart:rej:'+u)}</div>`).join('')):'')
+    +panel('💬 Чат',`<div class="chat">${chat||'<p class="muted">Сообщений пока нет.</p>'}</div><input id="cchat" maxlength="200" placeholder="Сообщение" value="${esc(cChat)}"><div class="row">${btn('Отправить','cart:send','main')}</div>`)
+    +panel('🏪 Площадка клана',(offers||'<p class="muted">Лотов нет.</p>')+`<h2>Отдать наряд</h2><div class="row">${myNar||'<span class="muted">Выигранных нарядов нет.</span>'}</div><h2>Продать троллейбус</h2><select id="csell"><option value="">Выберите свободный</option>${sellable.map(b=>`<option value="${b.id}" ${+cSellBus===b.id?'selected':''}>№${b.number} ${MODELS[b.model].name}</option>`).join('')}</select><input id="cprice" type="number" inputmode="numeric" min="1000" placeholder="Цена, ₽" value="${esc(cSellPrice)}"><p class="muted">Вы получите цену минус 5%.</p><div class="row">${btn('Выставить','cart:sell','main')}</div>`)
+    +panel('👥 Участники и их наряды',people)
+    +panel('Что даёт клан',perks()+`<div class="row">${btn('Выйти из клана','cart:leave')}${delBtn(cid)}</div>`)}
+function cartelRating(){const rows=Object.values(cartels).map(c=>({c,n:members(c).length,xp:members(c).reduce((a,u)=>{const x=u===session?.uid?S.xp:allPlayers[u]?.stat?.xp;return a+(Number.isFinite(x)?x:0)},0),me:!!c.members?.[session?.uid]})).sort((a,b)=>b.xp-a.xp);
+  return `<div class="rank head"><span>#</span><span>Клан</span><span></span><span>Люди</span><span>Опыт</span></div>${rows.slice(0,50).map((x,i)=>`<div class="rank${x.me?' me':''}"><b>${['🥇','🥈','🥉'][i]||i+1}</b><div class="pl"><div><b>[${esc(short(x.c.tag,4))}] ${esc(short(x.c.name,24))}</b></div></div><span></span><span>${x.n}</span><b>${x.xp}</b></div>`).join('')||'<p class="muted">Кланов пока нет.</p>'}`}
+const typingNow=()=>/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName);
+const onCartel=()=>tab==='me'&&(sub.me==='cartel'||sub.me==='top'&&rankTab==='cartels');
+function freshCartels(){if(!S||document.hidden||!ONLINE||!onCartel())return;login().then(pullPlayers).then(pullCartels).then(()=>{if(!typingNow())render()}).catch(report)}
 
 // ===== карта =====
 let map=null,busLayer,lineLayer,stopLayer,netLayer,parkLayer,netOn=false,stopSig='',mapRoute='',paths={};
@@ -1258,7 +1423,7 @@ function markers(){if(!S)return;const o=S.set.map,mine=S.buses.map((b,i)=>({b,re
     const tw=special(j)?towState(j,b.park):null,at=!tw&&path&&where(j),run=!tw&&path&&!at&&parkRun(j,b.park);
     if(tw)pos=tw.bus;else if(at)pos=point(j.route,at);else if(run)pos=run;
     else if(mine.length>1||other)pos=[pos[0]-.0025*(1+(i/4|0)%6),pos[1]+.004*(i%4-1.5)];
-    if(tw?.truck){const id='truck_'+ref,tp=[tw.truck[0]+.0009,tw.truck[1]];seen.add(id);let t=live[id];if(!t){t=live[id]=L.marker(tp,{zIndexOffset:1100}).on('click',()=>selectBus(ref)).addTo(busLayer);t.setIcon(L.divIcon({className:'busmark go',html:`<b>Носорог</b><img src="${SPRITES.kamaz}" alt="">`,...MARK.m}))}t.setLatLng(tp)}
+    if(tw?.truck){const id='truck_'+ref,tp=[tw.truck[0]+.0009,tw.truck[1]];seen.add(id);let t=live[id];if(!t){t=live[id]=L.marker(tp,{zIndexOffset:1100}).on('click',()=>selectBus(ref)).addTo(busLayer);t.setIcon(L.divIcon({className:'busmark go',html:`<b>Носорог${j.tag?' ['+esc(j.tag)+']':''}</b><img src="${SPRITES.kamaz}" alt="">`,...MARK.m}))}t.setLatLng(tp)}
     seen.add(ref);const label=[tw?'⚠️':waits(j)?'⏳':'',o.number?b.number:'',o.naryad&&j.n?j.route+'/'+j.n:o.route?'м.'+j.route:''].filter(Boolean).join(' '),html=`${label?`<b>${label}</b>`:''}<img src="${icon(b)}" alt="">`,sig=html+o.size;
     let m=live[ref];if(!m){m=live[ref]=L.marker(pos,{zIndexOffset:1000}).on('click',()=>selectBus(ref)).addTo(busLayer)}
     if(m.sig!==sig){m.setIcon(L.divIcon({className:'busmark go '+o.size+(other?' other':''),html,...(MARK[o.size]||MARK.m)}));m.sig=sig}m.setLatLng(pos)}catch(e){console.warn(e)}});
@@ -1287,7 +1452,7 @@ Promise.all([...[['22px BortNum','0123456789'],['20px LCD','ПАРК'],['bold 20
   initMap();
   setTimeout(checkNet,500);setInterval(checkNet,30000);
   if(ONLINE){pullPrices().catch(report).then(sync);setInterval(sync,60000);
-    setInterval(freshAuctions,10000);document.addEventListener('visibilitychange',freshAuctions)}
+    setInterval(freshAuctions,10000);setInterval(freshCartels,10000);document.addEventListener('visibilitychange',freshAuctions)}
   if(S){if(!ONLINE)applyPrices(S.prices);const n=tick();render();if(n.length)toast(n.slice(-4).join('\n'))}else welcome();
   setInterval(()=>{$('clock').textContent='🕐 '+hm(gmin());if(!S)return;
     const n=tick();if(n.length){if(S.set.toasts)toast(n.slice(-4).join('\n'));const typing=/INPUT|TEXTAREA/.test(document.activeElement?.tagName);if(!typing)render();else header()}
