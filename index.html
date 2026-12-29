@@ -197,7 +197,7 @@ const PARKS = {
   '6':{name:'Парк № 6', addr:'Аэродромная ул., 12', pos:[59.9965,30.2876], pre:'6'},
   's':{name:'СТТП', addr:'Гражданский пр., 131', pos:[60.0403,30.4260], pre:'5'}
 };
-const UPGRADES = {slots:['Места (+2)',30000,4], workshop:['Мастерская (износ −10%)',40000,3], wash:['Мойка (выручка +3%)',20000,3]};
+const UPGRADES = {workshop:['Мастерская (износ −10%)',40000,3], wash:['Мойка (выручка +3%)',20000,3]};
 const DRIVERS = {3:{price:3000,inc:1,br:1,pay:500}, 2:{price:8000,inc:1.08,br:.75,pay:800}, 1:{price:20000,inc:1.16,br:.5,pay:1200}};
 const MODS = {ac:['Кондиционер (выручка +5%)',3000], igbt:['Привод IGBT (износ −20%)',3000], media:['Медиаэкраны (выручка +4%)',3000]};
 const OPTIONS = {
@@ -364,8 +364,8 @@ function calc(b,r,n,D){const p=plan(r,n,D),total=laps(r,n),j={route:r,s:p.s,firs
   const gross=BASE*share*m.income*d.inc*rate(r)*(1+.03*park.wash)*(1+(b.mods.includes('ac')?.05:0)+(b.mods.includes('media')?.04:0))*(AUTO.has(r)?1.15:1);
   const dead=share>0?deadCost(b.park,r):0,run=share>0?lead(b.park,r)*2/960:0;
   const wear=Object.keys(NODES).reduce((a,k)=>a+4*(share+run)*wearRate(b,k)*NODES[k][1],0);
-  return{gross:Math.round(gross),pay:Math.round(d.pay*share),fine:fines(b,j).sum,wear:Math.round(wear*(1-(PARK_DISC[b.park]||0))),dead}}
-const estimate=(b,r,n,D)=>{const c=calc(b,r,n,D);return c.gross-c.pay-c.fine-c.dead};
+  return{gross:Math.round(gross),pay:Math.round(d.pay*share),fine:fines(b,j).sum,wear:Math.round(wear*(1-(PARK_DISC[b.park]||0))),dead,tax:Math.round(gross*taxRate(b.park))}}
+const estimate=(b,r,n,D)=>{const c=calc(b,r,n,D);return c.gross-c.pay-c.fine-c.dead-c.tax};
 const startPrice=(b,r,n,D)=>round100(Math.max(0,estimate(b,r,n,D))*.1);
 // спрос: пассажиры / вместимость, в среднем и максимум по рейсам
 function load(b,r,n,D){const p=plan(r,n,D);let sum=0,max=0,c=0;for(let k=p.first;k<laps(r,n);k++)for(const dir of[0,1]){const t=p.s+k*cycle(r)+dir*TRIP[r][1]/2,x=demand(r,p.s+k*cycle(r),dir)*(isRush(t)?1:.55)/MODELS[b.model].cap;sum+=x;c++;max=Math.max(max,x)}return[c?sum/c:0,max]}
@@ -507,7 +507,10 @@ try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const save=()=>{if(S)S.savedAt=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSoon()};
 function fail(t){throw new Error(t)}
 function pay(n){if(S.money<n)fail('Не хватает денег: нужно '+rub(n));S.money-=n}
-const slots=k=>3+2*S.parks[k].slots, inPark=k=>S.buses.filter(b=>b.park===k).length+S.orders.filter(o=>o.park===k).length;
+// мест в парке сколько угодно, но с большого парка берут налог с выручки нарядов
+const TAX_FROM=10;
+const taxRate=k=>{const n=S.buses.filter(b=>b.park===k).length;return n>20?.15:n>TAX_FROM?.1:0};
+const inPark=k=>S.buses.filter(b=>b.park===k).length+S.orders.filter(o=>o.park===k).length;
 const bus=id=>S.buses.find(b=>b.id===id)||fail('Нет такого троллейбуса');
 const idle=id=>{const b=bus(id);if(b.job)fail('Троллейбус занят');return b};
 const freeDrivers=()=>S.drivers.filter(d=>!S.buses.some(b=>b.job&&b.job.driver===d.id));
@@ -526,7 +529,7 @@ function newNumber(park){let n;do n=PARKS[park].pre+String(Math.random()*1000|0)
 function addBus(model,park){const id=++S.seq;S.buses.push({id,model,park,number:newNumber(park),nodes:Object.fromEntries(Object.keys(NODES).map(k=>[k,100])),tape:{},tapeN:{},km:0,batt:100,battAt:Date.now(),wear:0,broken:false,mods:[],livery:'get',paint:{},board:'orange',curtain:'none',plate:'',owned:['board:orange','board:white','curtain:none'],job:null});return id}
 function newGame(name,park){S={name,money:START+(PARK_DISC[park]?FAR_BONUS:0),home:park,parks:{},buses:[],drivers:[],seq:0,done:0,earned:0,code:code(),invitedBy:null,claimed:[],cmdT:S?.cmdT||+(localStorage.getItem('spb-cmdt')||0)};migrate();S.drivers.push({id:++S.seq,cls:3});addBus('trolza',park);assignDrivers();save()}
 const orderHours=m=>1+(MODELS[m].lvl/3|0);
-function orderBus(m,k){if(level()<MODELS[m].lvl)fail(`Доступен с ${MODELS[m].lvl} уровня`);if(inPark(k)>=slots(k))fail('В парке нет мест. Расширьте площадку.');pay(MODELS[m].price);S.orders.push({id:++S.seq,model:m,park:k,ready:Date.now()+orderHours(m)*HOUR})}
+function orderBus(m,k){if(level()<MODELS[m].lvl)fail(`Доступен с ${MODELS[m].lvl} уровня`);pay(MODELS[m].price);S.orders.push({id:++S.seq,model:m,park:k,ready:Date.now()+orderHours(m)*HOUR})}
 function deliver(){const done=S.orders.filter(o=>o.ready<=Date.now());if(!done.length)return[];S.orders=S.orders.filter(o=>!done.includes(o));return done.map(o=>{const i=addBus(o.model,o.park);assignDrivers();return `🚚 С завода прибыл ${MODELS[o.model].name} №${bus(i).number}`})}
 const taken=(r,n,D)=>S.buses.some(b=>b.job?.kind==='naryad'&&b.job.route===r&&b.job.n===n&&b.job.D===D);
 const canLeave=(park,r,n,D)=>{const p=plan(r,n,D);return p.s+p.first*cycle(r)-lead(park,r)-60};
@@ -582,8 +585,8 @@ function shift_(b,j,f,failure){const m=MODELS[b.model],park=S.parks[b.park],d=DR
     else if(type==='tow'){tow=towCost();trouble=`\n⚠️ Поломка на линии: ${title}. За троллейбусом выехал «Носорог» (${rub(tow)})`}
     else trouble=`\n⚠️ Поломка: ${title}. Троллейбус уходит в парк своим ходом`}
   setBroken(b);
-  const salary=Math.round(d.pay*share),fine=fines(b,{...j,laps:j.first+Math.round((j.laps-j.first)*f)}),tapeFine=Object.keys(b.tape||{}).length&&R('tape')<.15?1000:0,net=Math.round(inc)-salary-fine.sum-tow-remark-dead-tapeFine;
-  const text=`🚎 ${m.name} №${b.number}, наряд ${j.route}/${j.n}: выручка ${rub(inc)}, зарплата ${rub(salary)}, парковый рейс ${rub(dead)}${fine.sum?`\nШтраф в час пик: ${rub(fine.sum)} (рейсов ${fine.trips}, не влезло ${fine.people} чел.)`:''}${tapeFine?`\nПроверка на выезде нашла изоленту: штраф ${rub(tapeFine)}`:''}${trouble}\nИтого: ${rub(net)}`;
+  const salary=Math.round(d.pay*share),fine=fines(b,{...j,laps:j.first+Math.round((j.laps-j.first)*f)}),tapeFine=Object.keys(b.tape||{}).length&&R('tape')<.15?1000:0,tax=Math.round(inc*taxRate(b.park)),net=Math.round(inc)-salary-fine.sum-tow-remark-dead-tapeFine-tax;
+  const text=`🚎 ${m.name} №${b.number}, наряд ${j.route}/${j.n}: выручка ${rub(inc)}, зарплата ${rub(salary)}, парковый рейс ${rub(dead)}${tax?`, налог парка ${rub(tax)}`:''}${fine.sum?`\nШтраф в час пик: ${rub(fine.sum)} (рейсов ${fine.trips}, не влезло ${fine.people} чел.)`:''}${tapeFine?`\nПроверка на выезде нашла изоленту: штраф ${rub(tapeFine)}`:''}${trouble}\nИтого: ${rub(net)}`;
   return{share,inc:Math.round(inc),salary,net,text}}
 function account(b,j,f,failure){const res=shift_(b,j,f,failure),{share,net,salary}=res;S.money+=net;S.earned+=net;S.done++;addXp(Math.round((100*share+10)*(freshTo(b,j.end)?1.1:1)));money('Наряд №'+b.number,net);b.last={route:j.route,n:j.n,driver:j.driver};
   const day=S.salary[j.D]??={sum:0,n:0};day.sum+=salary;day.n++;
@@ -661,6 +664,7 @@ function migrate(){S.open??={};S.orders??=[];S.xp??=(S.done||0)*100;
   if(tgName&&S.name==='Игрок')S.name=tgName;
   for(const k in S.lost)if(!(S.lost[k]?.D>=today()))delete S.lost[k];if(S.auc&&!(S.auc.D>=today()))S.auc=null;
   for(const b of S.buses)if(b.job?.kind==='naryad'&&b.job.D==null)b.job.D=today(b.job.s);delete S.set?.autoNaryad;S.log??=[];S.hist??=[];S.unread??=0;for(const b of S.buses){if(b.job?.kind==='naryad'&&!b.job.real)b.job=null;if(b.last&&!b.last.n)delete b.last}S.set={theme:'auto',newyear:true,accent:false,toasts:true,main:null,autoGo:true,...S.set};for(const b of S.buses){if(!b.nodes){b.nodes=Object.fromEntries(Object.keys(NODES).map(k=>[k,Math.max(25,Math.round(100-(b.wear||0)/2))]));if(b.broken)b.nodes.rods=10}for(const k in NODES)b.nodes[k]??=90;b.tape??={};b.tapeN??={};b.km??=0;b.batt??=100;b.battAt??=Date.now();setBroken(b);b.paint??={};if(OLD_LIVERY[b.livery]){b.paint={top:OLD_LIVERY[b.livery],bot:OLD_LIVERY[b.livery]};b.livery='get'}}
+  for(const p of Object.values(S.parks))if(p.slots>0){const back=30000*p.slots*(p.slots+1)/2;S.money+=back;p.slots=0;(S.hist??=[]).unshift({t:Date.now(),label:'Возврат за места в парке',d:back});(S.log??=[]).unshift({t:Date.now(),text:`🅿️ Места в парке теперь без ограничений. За купленные расширения вернули ${rub(back)}`});S.unread=(S.unread||0)+1}
   assignDrivers();S.set.botShift??=true;S.set.botPay??=true;S.salary??={};S.mail??={};
   for(const w of Object.values(S.won))w.at??=gmin();
   // маршруты 9, 11 и 16 сменили парк: уже взятые на них наряды не пропадают
@@ -813,7 +817,7 @@ const parkViews={
   mine:()=>buses(active(),'Сейчас никто не на линии и не в ремонте.'),
   plan:()=>panel('🗓️ График',active().map(b=>`<p><b>№${b.number}</b> освободится в ${when(b.job.end)} · ${state(b)}</p>`).join('')||'Нет активных работ.'),
   park:()=>panel('🚚 Переезд в другой парк',`<p class="muted">Все троллейбусы, заказы и улучшения переедут с вами, бортовые номера получат первую цифру нового парка. ${rub(EXTRA.move)}${sale(EXTRA,'move')}.</p>`+Object.entries(PARKS).filter(([k])=>k!==S.home).map(([k,p])=>`<div class="row">${btn(`<b>${p.name}</b> · ${p.addr}`,'move:'+k)}</div>`).join(''))+Object.entries(PARKS).filter(([k])=>k===S.home).map(([k,p])=>{const own=S.parks[k];return panel(`🏠 ${p.name}`,`<span class="muted">${p.addr}</span><div class="row">`
-      +(own?`<span class="muted">мест ${inPark(k)}/${slots(k)}</span>`+Object.entries(UPGRADES).map(([u,[n,c,mx]])=>btn(`${n} ${own[u]}/${mx}${own[u]<mx?' · '+rub(c*(own[u]+1))+sale(UPGRADES[u],1):''}`,`up:${k}:${u}`,'',own[u]>=mx)).join('')
+      +(own?`<span class="muted">троллейбусов: ${inPark(k)} · мест без ограничений · ${taxRate(k)?`налог ${taxRate(k)*100}% с выручки нарядов`:`налог появится с ${TAX_FROM+1}-го троллейбуса`}</span><p class="muted">Налог: 11–20 троллейбусов в парке — 10% выручки, 21 и больше — 15%.</p>`+Object.entries(UPGRADES).map(([u,[n,c,mx]])=>btn(`${n} ${own[u]}/${mx}${own[u]<mx?' · '+rub(c*(own[u]+1))+sale(UPGRADES[u],1):''}`,`up:${k}:${u}`,'',own[u]>=mx)).join('')
           :'')+'</div>')}).join(''),
   routes:()=>routeList(),
   drivers:()=>panel('👤 Водители','<p class="muted">Водитель закрепляется за троллейбусом сам. Поменять можно в карточке троллейбуса. Без своего водителя машина берёт любого свободного.</p>'+S.drivers.map(d=>`<p>👷 ${driverName(d)} · ${d.cls} класс · <span class="muted">${(b=>b?'троллейбус №'+b.number:'запасной')(S.buses.find(b=>b.driver===d.id))}${freeDrivers().includes(d)?'':', на линии'}</span></p>`).join('')
@@ -821,7 +825,7 @@ const parkViews={
   reserve:()=>buses(S.buses.filter(b=>!b.job),'В резерве пусто: все машины заняты.'),
   factory:()=>(S.orders.length?panel('🚚 Заказы в пути',S.orders.map(o=>`<p>${MODELS[o.model].name} → ${PARKS[o.park].name} · <span data-end="${o.ready}">${left({end:o.ready})}</span></p>`).join('')):'')
       +[...new Set(Object.values(MODELS).map(m=>m.fab))].map(f=>panel('🏭 Завод '+f,'<div class="grid">'+Object.entries(MODELS).filter(([,m])=>m.fab===f).map(([k,m])=>`<div class="card"><img src="${SPRITES[k]}" alt=""><b>${m.name}</b><br>${rub(m.price)}${sale(m,'price')}<br><span class="muted">мест ${m.cap}, выручка ×${m.income}, износ узлов ×${m.wear}${m.auto?', 🔋':''}<br>поставка ${orderHours(k)} ч</span><div class="row">`
-        +(level()<m.lvl?`<span>🔒 с ${m.lvl} уровня</span>`:btn(`Заказать (${inPark(S.home)}/${slots(S.home)})`,`order:${k}`,'main'))+'</div></div>').join('')+'</div>')).join('')
+        +(level()<m.lvl?`<span>🔒 с ${m.lvl} уровня</span>`:btn('Заказать',`order:${k}`,'main'))+'</div></div>').join('')+'</div>')).join('')
       +panel('🔧 ПТЗ: капитальный ремонт',`5 часов, ${rub(SERVICE.kr)}${sale(SERVICE,'kr')} (ночью ×1,5, в дальних парках дешевле): все узлы 100%, пробег обнуляется. Берут, если есть узел ниже 70 или пробег от 500 км.`)
       +buses(S.buses.filter(b=>b.job?.kind==='kr'||needKr(b)),'Пока отправлять на КР нечего.',b=>btn('На КР',`srv:${b.id}:kr`,'main',!!b.job||!needKr(b))),
   market:()=>panel('🏬 Площадка','Здесь можно продать свой троллейбус. Площадка берёт 10%. Объявления других игроков появятся только с сервером.')
@@ -898,7 +902,7 @@ const sheets={
   legend:()=>`<h2>Обозначения</h2><p>🗓️ полный · ☀️ дневной · 🌅 утренний · 🌆 вечерний наряд</p><p>«16 р.»: сколько кругов осталось · 👷 водители · 🔋 нужен ТУАХ</p><p>Зелёная сумма: ожидаемый доход. «от»: текущая цена на торгах.</p><p>«торги · 3 ч 53 мин»: сколько осталось до конца торгов. Полоса слева: синяя без торгов, жёлтая ваш наряд, серая торги.</p>${btn('Закрыть','close')}`,
   how:()=>`<h2>Как это работает</h2><p>Зелёная сумма: ожидаемый доход выбранного троллейбуса после зарплаты и штрафов, без поломок и без цены наряда.</p><p>Сначала по каждому наряду идут торги: ставку называете сами, выигрывает самая большая к концу срока. Если никто не поставил, наряд становится доступен «без торгов». Выехать можно за час до паркового рейса.</p><p>Парковый рейс: путь из парка до начальной остановки и обратно. Чем дальше маршрут от вашего парка, тем дольше ехать и тем дороже рейс.</p><p>Один троллейбус берёт только один наряд. Пока наряд не отработан, машина «Занята».</p><p>Спрос: пассажиры, делённые на вместимость. Больше 1.00 значит, что все не влезут.</p>${btn('Закрыть','close')}`,
   job:(r,n,D)=>{n=+n;D=+D;const key=nkey(r,n,D),[a,z]=shift(r,n),p=plan(r,n,D),won=S.won[key],[st]=unlocked(r)?jobState(r,n,D):status(r,n,D),au=ONLINE&&auc[key],free=isFree(r,n,D);
-    const list=S.buses.map(x=>({x,c:calc(x,r,n,D),lock:busLock(x,r,n,D)})).map(o=>{o.price=won?won.price:au?au.price:ONLINE?sharedPrice(r,n,D):startPrice(o.x,r,n,D);o.profit=o.c.gross-o.c.pay-o.c.fine-o.c.wear-o.c.dead-o.price;return o}).sort((u,v)=>!!u.lock-!!v.lock||v.profit-u.profit);
+    const list=S.buses.map(x=>({x,c:calc(x,r,n,D),lock:busLock(x,r,n,D)})).map(o=>{o.price=won?won.price:au?au.price:ONLINE?sharedPrice(r,n,D):startPrice(o.x,r,n,D);o.profit=o.c.gross-o.c.pay-o.c.fine-o.c.wear-o.c.dead-o.c.tax-o.price;return o}).sort((u,v)=>!!u.lock-!!v.lock||v.profit-u.profit);
     const open=list.filter(o=>!o.lock),cur=open.find(o=>o.x.id===jsel)||open.find(o=>o.x.id===(won||S.holds[key])?.bus)||open[0],v=cur||list[0],b=v.x;
     const args=[r,n,D,b.id].join(':');let action='';
     if(!unlocked(r))action=btn('🧭 Отправить на обкатку','testask:'+r,'main');
@@ -914,7 +918,7 @@ const sheets={
     else if(open_&&(ONLINE||!S.lost[key]))action=free?btn('Взять без торгов · '+rub(v.price),'take:'+args,'main',!cur):btn('🔨 Торги · от '+rub(v.price),'auction:'+args,'main',!cur);
     return `<h2>Наряд ${r}/${n} ${KIND[kindOf(n)]} · ${dm(D)}</h2><p>${esc(ROUTES[r][0])} – ${esc(ROUTES[r][1])}<br>${hm(a)}–${hm(z)} · кругов ${Math.max(0,laps(r,n)-p.first)} · ${st}${won?`<br>Выезд из парка: <b>${hm(outAt(won,b.park))}</b>${S.set.autoGo?' (сам)':''}`:''}</p>
       <h2>Каким троллейбусом — по выгоде</h2><div class="pick">${list.map(o=>`<button data-a="pickbus:${o.x.id}" class="${o===cur?'sel':''} ${o.lock?'lock':''}" ${o.lock?'disabled':''}>${o===open[0]?'<span class="best">лучший</span>':''}<canvas data-bus="${o.x.id}"></canvas><b>№${o.x.number}</b><br><span class="muted">мест ${MODELS[o.x.model].cap}</span><br><span class="${o.profit<0?'neg':'good'}">${rub(o.profit)}</span><br><span class="muted">${o.lock?(o.lock.startsWith('Занят')?'<i class="busy">Занят</i><br>'+o.lock.slice(7):'🔒 '+o.lock):'⚠ поломка '+risk(o.x,Math.max(0,laps(r,n)-p.first)*kmOf(r))+'%'}</span></button>`).join('')}</div>
-      <div class="sum"><div>Выручка <b>${rub(v.c.gross)}</b></div><div>Расходы <b>${rub(v.c.pay+v.c.fine+v.c.wear+v.c.dead)}</b><br><span class="muted">водитель ${rub(v.c.pay)}, износ ${rub(v.c.wear)}, парковый рейс ${rub(v.c.dead)}${v.c.fine?', штрафы '+rub(v.c.fine):''}</span></div><div style="grid-column:1/-1">🅿️ Парковый рейс: ${deadKm(b.park,r)} км, ${lead(b.park,r)} мин в каждую сторону</div><div>Цена <b>${rub(v.price)}</b></div><div>Прибыль ≈ <strong class="${v.profit<0?'bad':''}">${rub(v.profit)}</strong></div></div>
+      <div class="sum"><div>Выручка <b>${rub(v.c.gross)}</b></div><div>Расходы <b>${rub(v.c.pay+v.c.fine+v.c.wear+v.c.dead+v.c.tax)}</b><br><span class="muted">водитель ${rub(v.c.pay)}, износ ${rub(v.c.wear)}, парковый рейс ${rub(v.c.dead)}${v.c.fine?', штрафы '+rub(v.c.fine):''}${v.c.tax?', налог парка '+rub(v.c.tax):''}</span></div><div style="grid-column:1/-1">🅿️ Парковый рейс: ${deadKm(b.park,r)} км, ${lead(b.park,r)} мин в каждую сторону</div><div>Цена <b>${rub(v.price)}</b></div><div>Прибыль ≈ <strong class="${v.profit<0?'bad':''}">${rub(v.profit)}</strong></div></div>
       ${bidding?bidBox:`<div class="row">${btn('Расписание','sched:'+[r,n,D,p.first<laps(r,n)?p.first:0,b.id].join(':'))}${btn('Закрыть','close')}${action}${won&&S.cartel?btn('🤝 Отдать клану','cart:give:'+[r,n,D].join(':')):''}</div>`}`},
   sched:(r,n,D,lap,ref)=>{n=+n;D=+D;const c=cycle(r),[a,z]=shift(r,n),b=findBus(ref),j=b?.job?.route===r&&b.job.n===n&&b.job.D===D?b.job:null,pl=plan(r,n,D),k=Math.max(0,Math.min(laps(r,n)-1,+lap)),start=pl.s+k*c,nxt=j&&nextStop(j),park=b?b.park:parkOf(r),ld=j?j.lead:lead(park,r),first=j?j.first:pl.first;
     return `<h2>Расписание ${r}/${n} · ${dm(D)}: ${hm(a)} – ${hm(z)}</h2><p>Круг ${k+1} из ${laps(r,n)}</p><p class="muted">Парковые рейсы: выезд из парка ${hm(pl.s+first*c-ld)}, заезд ${hm(pl.s+(laps(r,n)-1)*c+TRIP[r][1]+ld)}</p><div class="row">${btn('◀ Раньше','sched:'+[r,n,D,k-1,ref].join(':'),'',k<1)}${btn('Позже ▶','sched:'+[r,n,D,k+1,ref].join(':'),'',k+1>=laps(r,n))}${btn('Закрыть','close')}</div>`
@@ -1293,7 +1297,7 @@ async function takeOffer(oid){await pullCartels();const mine=myCartel();if(!mine
     if(!unlocked(r))fail('Маршрут чужого парка: сначала обкатка');if(first>=laps(r,n))fail('Наряд почти закончился, уже не успеть');if(S.won[key]||taken(r,n,D))fail('Этот наряд уже ваш');
     const b=S.buses.find(x=>!claimOf(x.id,key)&&!x.broken&&(!AUTO.has(r)||canAuto(x)));if(!b)fail('Нет свободного подходящего троллейбуса');
     await seize();pay(o.price);S.won[key]={r,n,D,price:o.price,bus:b.id,first,at:gmin()};S.claimedKeys[key]=D;money('Наряд у клана',-o.price);toast(`Наряд ${r}/${n} ваш, выйдет №${b.number}`)}
-  else{if(level()<MODELS[o.d.model].lvl)fail(`Эта модель доступна с ${MODELS[o.d.model].lvl} уровня`);if(inPark(S.home)>=slots(S.home))fail('В парке нет мест. Расширьте площадку.');
+  else{if(level()<MODELS[o.d.model].lvl)fail(`Эта модель доступна с ${MODELS[o.d.model].lvl} уровня`);
     await pullPlayers().catch(()=>{});await pullNumbers();const b=cleanBus(o.d);await seize();b.id=++S.seq;
     if(b.number[0]!==PARKS[S.home].pre||S.buses.some(x=>x.number===b.number)||NUMS[b.number]&&NUMS[b.number]!==o.from&&NUMS[b.number]!==me)b.number=newNumber(S.home);
     pay(o.price);S.buses.push(b);assignDrivers();setBroken(b);money('Троллейбус у клана',-o.price);toast(`Троллейбус №${b.number} ваш`)}
