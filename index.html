@@ -72,6 +72,7 @@ small{display:block;font-size:11px;opacity:.8}
 .job{border:1px solid var(--line);border-left:5px solid #3d8bfd;border-radius:14px;background:var(--panel);padding:8px 10px;margin-bottom:8px;cursor:pointer}
 .job.run{border-left-color:#8b5cf6}.job.mine{border-left-color:#f2b84b}.job.busy{border-left-color:#777;opacity:.65}
 .jhead{display:flex;align-items:center;gap:8px;margin-bottom:4px}.jhead b{white-space:nowrap}.jhead .muted{flex:1}
+.seg.fleet button{font-weight:700}body .seg.fleet button[data-a="fleet:e"].main{background:var(--eaccent);border-color:var(--eaccent)}
 .eb{--accent:var(--eaccent)}.card.eb{border-color:var(--accent)}.job.eb,#p-jobs .job.eb{border-left-color:var(--accent)}#mini.eb,#sheetbody.eb{border-top:4px solid var(--accent)}
 .num{background:var(--accent);color:#fff;border-radius:9px;padding:4px 10px;font-weight:700}
 .jhead em{font-style:normal;font-size:12px;border-radius:12px;padding:2px 8px;background:#3d8bfd;color:#fff}.run em{background:#7c4fd6}.mine em{background:#b8860b}.busy em{background:#666}
@@ -438,7 +439,13 @@ function dedupe(){const used={},free=(b,k)=>!(used[b.id]||[]).some(x=>overlap(x,
   for(const src of[S.won,S.holds])for(const[k,w]of Object.entries(src).sort((a,c)=>a[1].D-c[1].D)){const b=S.buses.find(x=>x.id===w.bus);if(!b)continue;if(free(b,k)){take(b,k);continue}
     const r=k.split('/')[0],other=S.buses.find(x=>free(x,k)&&!cant(x,r));
     if(other){w.bus=other.id;take(other,k)}else if(src===S.won){S.money+=w.price;money('Возврат за лишний наряд',w.price);note(`↩️ На троллейбусе было два наряда на одно время. Наряд ${k.split('@')[0]} снят, ${rub(w.price)} возвращено`);delete src[k]}else delete w.bus}}
-const curBus=()=>{const b=S.buses.find(x=>x.id===pick)||S.buses.find(x=>!x.job&&!claimOf(x.id))||S.buses[0];pick=b.id;return b};
+// два хозяйства рядом: какое сейчас открыто в меню (работают оба всегда)
+const fleet=()=>S.ehome&&S.set.fleet==='e'?'e':'t';
+const inFleet=b=>!S.ehome||isEB(b)===(fleet()==='e');
+const rFleet=r=>!S.ehome||isE(r)===(fleet()==='e');
+function fleetSwitch(){if(!S.ehome)return'';const e=S.buses.filter(isEB).length,cur=fleet();
+  return `<div class="seg fleet">${[['t','🚎 Троллейбусы',S.buses.length-e],['e','🚌 Электробусы',e]].map(([k,n,c])=>`<button data-a="fleet:${k}" class="${cur===k?'main':''}">${n} · ${c}</button>`).join('')}</div>`}
+const curBus=()=>{const l=S.buses.filter(inFleet),b=l.find(x=>x.id===pick)||l.find(x=>!x.job&&!claimOf(x.id))||l[0]||S.buses[0];pick=b.id;return b};
 // почему этот троллейбус нельзя поставить на наряд (пусто — можно)
 function busLock(b,r,n,D){const claim=claimOf(b.id,nkey(r,n,D));if(claim)return 'Занят: наряд '+claim;
   if(cant(b,r))return whyCant(b,r);
@@ -446,8 +453,9 @@ function busLock(b,r,n,D){const claim=claimOf(b.id,nkey(r,n,D));if(claim)return 
   if(b.broken)return 'нужен ремонт';return ''}
 const dm=D=>new Date(D*86400000).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',timeZone:'UTC'});
 function status(r,n,D){const key=nkey(r,n,D);if(taken(r,n,D))return['на линии','mine'];if(S.won[key])return['мой','mine'];const a=ONLINE&&auc[key];if(a){if(a.ends>now())return[(a.uid===session?.uid?'лидирую':'торги')+' · '+span(a.ends-now()),a.uid===session?.uid?'mine':'run'];if(a.uid!==session?.uid)return['занят: '+esc(String(a.name).slice(0,24)),'busy'];return['выполнен','busy']}if(!ONLINE&&S.lost[key])return['занят','busy'];const p=plan(r,n,D);return p.first?['идёт','run']:['свободен','free']}
-function jobList(){const b=curBus(),D=today()+flt.day;
-  const all=R.map(x=>x[0]).filter(r=>!flt.route||r===flt.route).flatMap(r=>narList(r).map(n=>({r,n,key:nkey(r,n,D),p:plan(r,n,D)}))).filter(x=>x.p.first<laps(x.r,x.n)&&(!flt.kind||kindOf(x.n)===flt.kind)&&isOpen(x.r,x.n,D));
+function jobList(){if(!S.buses.some(inFleet))return fleetSwitch()+panel('',`<p>Электробусов пока нет. Закажите первый на заводе.</p><div class="row">${btn('🏭 К заводам','fleetshop','main')}</div>`);
+  const b=curBus(),D=today()+flt.day;
+  const all=R.map(x=>x[0]).filter(r=>rFleet(r)&&(!flt.route||r===flt.route)).flatMap(r=>narList(r).map(n=>({r,n,key:nkey(r,n,D),p:plan(r,n,D)}))).filter(x=>x.p.first<laps(x.r,x.n)&&(!flt.kind||kindOf(x.n)===flt.kind)&&isOpen(x.r,x.n,D));
   const groups={fit:all.filter(x=>unlocked(x.r)&&!cant(b,x.r)&&!S.lost[x.key]&&!taken(x.r,x.n,D)),mine:all.filter(x=>S.won[x.key]||S.holds[x.key]||taken(x.r,x.n,D)),free:all.filter(x=>unlocked(x.r)&&isFree(x.r,x.n,D)&&!S.won[x.key]&&!S.lost[x.key]&&!(ONLINE&&auc[x.key])),all};
   const list=groups[flt.tab].map(x=>({...x,money:estimate(b,x.r,x.n,D)})).sort((a,c)=>inPk(c.r,S.home)-inPk(a.r,S.home)||(a.money-c.money)*flt.sort);
   const count=(pageNo+1)*30;
@@ -456,11 +464,11 @@ function jobList(){const b=curBus(),D=today()+flt.day;
     const price=won?won.price:au?au.price:ONLINE?sharedPrice(x.r,x.n,D):S.auc?.key===x.key?S.auc.price:startPrice(b,x.r,x.n,D);
     return `<div class="job ${cls}${isE(x.r)&&hasE()?' eb':''}" data-a="job:${x.r}:${x.n}:${D}"><div class="jhead"><span class="num">${x.r}</span><b>${x.r}/${x.n}</b><span class="muted">${PARKS[parkOf(x.r)].name} · ${hm(a)}–${hm(z)} · ${laps(x.r,x.n)-x.p.first} р. · ${['','🗓️','☀️','🌅','🌆'][kindOf(x.n)]} · 👷1${AUTO.has(x.r)?' · 🔋':''}</span><em>${st}</em></div>
       <div><strong class="${x.money<0?'bad':''}">${rub(x.money)}</strong> <span class="muted">${won||!isFree(x.r,x.n,D)?'от':'цена'} <b>${rub(price)}</b> · спрос ср. <b>${avg.toFixed(2)}</b> · макс. <b>${max.toFixed(2)}</b></span></div></div>`};
-  return `<div class="jtop"><div class="seg">${[0,1,2].map(d=>`<button data-a="flt:day:${d}" class="${flt.day===d?'main':''}">${['Сегодня','Завтра','Послезавтра'][d]}<small>${dm(today()+d)}</small></button>`).join('')}</div>
+  return fleetSwitch()+`<div class="jtop"><div class="seg">${[0,1,2].map(d=>`<button data-a="flt:day:${d}" class="${flt.day===d?'main':''}">${['Сегодня','Завтра','Послезавтра'][d]}<small>${dm(today()+d)}</small></button>`).join('')}</div>
     <div class="jchips"><button data-a="filters" class="${showFilters?'main':''}">⚙️ Фильтры</button>${chip('fit','✅ Подходят мне')}${chip('mine','⭐ Мои')}${chip('free','Без торгов','wide')}${chip('all','Все','wide')}</div>
     <select id="kind">${['все',...KIND.slice(1)].map((k,i)=>`<option value="${i}" ${flt.kind===i?'selected':''}>🕓 Тип наряда: ${k}</option>`).join('')}</select>
-    ${showFilters?`<select id="froute"><option value="">📍 Маршрут: все</option>${R.map(([r])=>`<option value="${r}" ${flt.route===r?'selected':''}>📍 Маршрут ${r}</option>`).join('')}</select>
-    <select id="pick">${S.buses.map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>🚎 №${x.number} ${MODELS[x.model].name}${x.job?' (на линии)':claimOf(x.id)?' (есть наряд)':''}</option>`).join('')}</select>`:''}
+    ${showFilters?`<select id="froute"><option value="">📍 Маршрут: все</option>${R.filter(x=>rFleet(x[0])).map(([r])=>`<option value="${r}" ${flt.route===r?'selected':''}>📍 Маршрут ${r}</option>`).join('')}</select>
+    <select id="pick">${S.buses.filter(inFleet).map(x=>`<option value="${x.id}" ${x.id===b.id?'selected':''}>🚎 №${x.number} ${MODELS[x.model].name}${x.job?' (на линии)':claimOf(x.id)?' (есть наряд)':''}</option>`).join('')}</select>`:''}
     <p class="muted">${list.length} из ${all.length} · <a data-a="fsort">↕ прибыль</a> · <a data-a="sheet:how">как это работает</a> · <a data-a="sheet:legend">обозначения</a>${flt.route?` · <a data-a="froute:">маршрут ${flt.route} ✕</a>`:''}</p></div>`
    +(list.slice(0,count).map(card).join('')||panel('','Нарядов по этим условиям нет.'))
    +(list.length>count?`<div class="row">${btn('Показать ещё','page:'+(pageNo+1),'main')}</div>`:'')}
@@ -469,7 +477,8 @@ function jobState(r,n,D){const key=nkey(r,n,D),[st,cls]=status(r,n,D);if(taken(r
   const a=ONLINE&&auc[key];if(a)return a.ends>now()?[`${a.uid===session?.uid?'лидирую':'торги'} · ${span(a.ends-now())}`,a.uid===session?.uid?'mine':'run']:[st,'busy'];
   if(!ONLINE&&S.lost[key])return[st,'busy'];if(isFree(r,n,D))return['свободен','free'];
   return['торги · '+span(Math.max(0,deadline(r,n,D)-now())),'run']}
-function routeList(){const own=R.map(x=>x[0]).filter(r=>inPk(r,S.home)),done=R.map(x=>x[0]).filter(r=>!isE(r)&&!inPk(r,S.home)&&S.open[r]),rest=R.map(x=>x[0]).filter(r=>!isE(r)&&!unlocked(r)),mark=r=>AUTO.has(r)?'<small>🔋</small>':'';
+function routeList(){if(fleet()==='e')return panel('Маршруты электробусов',`<p class="muted">Все открыты сразу, по 12 нарядов в день на каждом.</p><div class="rchips">${PARK_ROUTES.r.map(r=>btn(r,'froute:'+r)).join('')}</div>`);
+  const own=R.map(x=>x[0]).filter(r=>inPk(r,S.home)),done=R.map(x=>x[0]).filter(r=>!isE(r)&&!inPk(r,S.home)&&S.open[r]),rest=R.map(x=>x[0]).filter(r=>!isE(r)&&!unlocked(r)),mark=r=>AUTO.has(r)?'<small>🔋</small>':'';
   const grid=list=>list.length?`<div class="rchips">${list.map(r=>btn(r+mark(r),'froute:'+r)).join('')}</div>`:'<p class="muted">Пока нет.</p>';
   return panel('Маршруты',`<p class="muted">Наряды своего парка доступны сразу. Чтобы брать наряды маршрута другого парка, его нужно один раз проехать без пассажиров. Значок 🔋: нужен троллейбус ТУАХ.</p><h2>Своего парка (${own.length})</h2>${grid(own)}<h2>Обкатанные (${done.length})</h2>${grid(done)}<h2>Не обкатаны (${rest.length})</h2><div class="rchips test">${rest.map(r=>btn(`<b>${r}${AUTO.has(r)?' 🔋':''}</b><span>Обкатать</span>`,'testask:'+r)).join('')}</div>`)}
 function startTest(r,id,driver){const b=idle(id);if(unlocked(r))fail('Маршрут уже открыт');if(S.buses.some(x=>x.job?.kind==='test'&&x.job.route===r))fail('Этот маршрут уже обкатывают');if(b.broken)fail('Сначала почините узлы');if(cant(b,r))fail('Не подходит: '+whyCant(b,r));if(!freeDrivers().some(d=>d.id===driver))fail('Водитель занят');
@@ -860,10 +869,10 @@ const logList=(list,line,empty)=>list.length?list.map(x=>`<p><span class="muted"
 const active=()=>S.buses.filter(b=>b.job).sort((a,b)=>a.job.end-b.job.end);
 
 const parkViews={
-  buses:()=>buses(S.buses),
-  mine:()=>buses(active(),'Сейчас никто не на линии и не в ремонте.'),
+  buses:()=>buses(S.buses.filter(inFleet),'Электробусов пока нет. Закажите первый на заводе.'),
+  mine:()=>buses(active().filter(inFleet),'Сейчас никто не на линии и не в ремонте.'),
   plan:()=>planView(),
-  park:()=>(S.ehome?'':panel('⚡ Электробусный парк «Ржевка»',`<p>${PARKS.r.addr} · обслуживает ${PARKS.r.op}.</p><p class="muted">Электробусы МАЗ-303Е23 и «Сириус», маршруты № 19, 27, 102, 183, бортовые номера 4***. Доступен с ${PARKS.r.lvl} уровня. Троллейбусы останутся в вашем парке и продолжат работать.</p><div class="row">${level()<PARKS.r.lvl?btn(`🔒 с ${PARKS.r.lvl} уровня`,'close','',true):btn('Переехать · '+rub(EXTRA.epark),'emove','main')}</div>`))+panel('🚚 Переезд в другой парк',`<p class="muted">Троллейбусы едут в новый парк своим ходом, по одному каждые ${MOVE_GAP} мин. Цена: за каждый троллейбус путь × ${MOVE_KM} ₽/км + ${MOVE_BUS} ₽ за перегон и сбор ${rub(EXTRA.move)}${sale(EXTRA,'move')} за переезд. Канавы и улучшения переезжают с вами, бортовые номера получат первую цифру нового парка. Переехать можно, только если все троллейбусы свободны на время перегона.</p><p>⚠️ После переезда <b>парковые рейсы считаются от нового парка</b>: изменятся расходы и время выезда у будущих нарядов и ставок.</p><p>🏠 <b>Скидка парка</b> на ремонт, ТО, КР и мастерскую: №1 (окраина) −35%, СТТП (пригород) −25%.</p>`+Object.entries(PARKS).filter(([k,p])=>k!==S.home&&!p.e).map(([k,p])=>`<div class="row">${btn(`<b>${p.name}</b> · ${p.addr} · ${rub(movePrice(k))}${PARK_DISC[k]?` · скидка ${PARK_DISC[k]*100}%`:''}`,'move:'+k)}</div>`).join(''))+Object.entries(PARKS).filter(([k])=>k===S.home||k===S.ehome).map(([k,p])=>{const own=S.parks[k];return panel(`🏠 ${p.name}`,`<span class="muted">${p.addr}${p.op?' · '+p.op:''}</span><div class="row">`
+  park:()=>(S.ehome?'':panel('⚡ Электробусный парк «Ржевка»',`<p>${PARKS.r.addr} · обслуживает ${PARKS.r.op}.</p><p class="muted">Электробусы МАЗ-303Е23 и «Сириус», маршруты № 19, 27, 102, 183, бортовые номера 4***. Доступен с ${PARKS.r.lvl} уровня. Троллейбусы останутся в вашем парке и продолжат работать.</p><div class="row">${level()<PARKS.r.lvl?btn(`🔒 с ${PARKS.r.lvl} уровня`,'close','',true):btn('Переехать · '+rub(EXTRA.epark),'emove','main')}</div>`))+(fleet()==='e'?'':panel('🚚 Переезд в другой парк',`<p class="muted">Троллейбусы едут в новый парк своим ходом, по одному каждые ${MOVE_GAP} мин. Цена: за каждый троллейбус путь × ${MOVE_KM} ₽/км + ${MOVE_BUS} ₽ за перегон и сбор ${rub(EXTRA.move)}${sale(EXTRA,'move')} за переезд. Канавы и улучшения переезжают с вами, бортовые номера получат первую цифру нового парка. Переехать можно, только если все троллейбусы свободны на время перегона.</p><p>⚠️ После переезда <b>парковые рейсы считаются от нового парка</b>: изменятся расходы и время выезда у будущих нарядов и ставок.</p><p>🏠 <b>Скидка парка</b> на ремонт, ТО, КР и мастерскую: №1 (окраина) −35%, СТТП (пригород) −25%.</p>`+Object.entries(PARKS).filter(([k,p])=>k!==S.home&&!p.e).map(([k,p])=>`<div class="row">${btn(`<b>${p.name}</b> · ${p.addr} · ${rub(movePrice(k))}${PARK_DISC[k]?` · скидка ${PARK_DISC[k]*100}%`:''}`,'move:'+k)}</div>`).join('')))+Object.entries(PARKS).filter(([k])=>S.ehome?k===(fleet()==='e'?S.ehome:S.home):k===S.home).map(([k,p])=>{const own=S.parks[k];return panel(`🏠 ${p.name}`,`<span class="muted">${p.addr}${p.op?' · '+p.op:''}</span><div class="row">`
       +(own?`<span class="muted">${p.e?'электробусов в '+p.name.replace('Парк','парке'):'троллейбусов'}: ${inPark(k)} · мест без ограничений · ${taxRate(k)?`налог ${taxRate(k)*100}% с выручки нарядов`:`налог появится с ${TAX_FROM+1}-го ${p.e?'электробуса':'троллейбуса'}`}</span><p class="muted">Налог: 11–20 ${p.e?'электробусов':'троллейбусов'} в парке — 10% выручки, 21 и больше — 15%.</p>`+Object.entries(UPGRADES).map(([u,[n,c,mx]])=>btn(`${n} ${own[u]}/${mx}${own[u]<mx?' · '+rub(Math.round(c*(own[u]+1)*(u==='workshop'?1-(PARK_DISC[k]||0):1)))+sale(UPGRADES[u],1):''}`,`up:${k}:${u}`,'',own[u]>=mx)).join('')
           :'')+'</div>').replace('class="panel',p.e&&hasE()?'class="eb panel':'class="panel')}).join(''),
   routes:()=>routeList(),
@@ -871,7 +880,7 @@ const parkViews={
       +'<div class="row">'+Object.entries(DRIVERS).map(([c,d])=>btn(`Нанять ${c} кл. · ${rub(d.price)}${sale(d,'price')}`,'hire:'+c)).join('')+'</div>'),
   reserve:()=>buses(S.buses.filter(b=>!b.job),'В резерве пусто: все машины заняты.'),
   factory:()=>(S.orders.length?panel('🚚 Заказы в пути',S.orders.map(o=>`<p>${MODELS[o.model].name} → ${PARKS[o.park].name} · <span data-end="${o.ready}">${left({end:o.ready})}</span></p>`).join('')):'')
-      +[...new Set(Object.values(MODELS).map(m=>m.fab))].map(f=>panel('🏭 Завод '+f,'<div class="grid">'+Object.entries(MODELS).filter(([,m])=>m.fab===f).map(([k,m])=>`<div class="card${m.e&&hasE()?' eb':''}"><img src="${SPRITES[k]}" alt=""><b>${m.name}</b><br>${rub(m.price)}${sale(m,'price')}<br><span class="muted">мест ${m.cap}, выручка ×${m.income}, износ узлов ×${m.wear}${m.auto?', 🔋':''}<br>поставка ${orderHours(k)} ч</span><div class="row">`
+      +[...new Set(Object.values(MODELS).filter(m=>!S.ehome||!!m.e===(fleet()==='e')).map(m=>m.fab))].map(f=>panel('🏭 Завод '+f,'<div class="grid">'+Object.entries(MODELS).filter(([,m])=>m.fab===f&&(!S.ehome||!!m.e===(fleet()==='e'))).map(([k,m])=>`<div class="card${m.e&&hasE()?' eb':''}"><img src="${SPRITES[k]}" alt=""><b>${m.name}</b><br>${rub(m.price)}${sale(m,'price')}<br><span class="muted">мест ${m.cap}, выручка ×${m.income}, износ узлов ×${m.wear}${m.auto?', 🔋':''}<br>поставка ${orderHours(k)} ч</span><div class="row">`
         +(level()<m.lvl?`<span>🔒 с ${m.lvl} уровня</span>`:(m.e&&!S.ehome?'<span>🔒 нужен парк «Ржевка»</span>':btn('Заказать',`order:${k}`,'main')))+'</div></div>').join('')+'</div>')).join('')
       +panel('🔧 ПТЗ: капитальный ремонт',`5 часов, ${rub(SERVICE.kr)}${sale(SERVICE,'kr')} (ночью ×1,5, в дальних парках дешевле): все узлы 100%, пробег обнуляется. Берут, если есть узел ниже 70 или пробег от 500 км.`)
       +buses(S.buses.filter(b=>b.job?.kind==='kr'||needKr(b)),'Пока отправлять на КР нечего.',b=>btn('На КР',`srv:${b.id}:kr`,'main',!!b.job||!needKr(b))),
@@ -924,7 +933,7 @@ const meViews={
   help:()=>panel('💬 Помощь','<p>Нажмите на троллейбус на карте или в списке, чтобы открыть его карточку.</p>')+parkViews.rules()
 };
 const pages={
-  park:()=>pills('park',[['buses','🚎 Троллейбусы'],['mine','📋 Мои наряды'],['plan','🗓️ График'],['park','🏠 Мой парк'],['routes','📍 Маршруты'],['drivers','👤 Водители'],['reserve','⛑️ Резерв'],['factory','🏭 Заводы'],['market','🏬 Площадка'],['rules','📖 Правила'],['auto','🤖 Автоматизация'],['rhino','🦏 Носорог']])+parkViews[sub.park](),
+  park:()=>pills('park',[['buses','🚎 Троллейбусы'],['mine','📋 Мои наряды'],['plan','🗓️ График'],['park','🏠 Мой парк'],['routes','📍 Маршруты'],['drivers','👤 Водители'],['reserve','⛑️ Резерв'],['factory','🏭 Заводы'],['market','🏬 Площадка'],['rules','📖 Правила'],['auto','🤖 Автоматизация'],['rhino','🦏 Носорог']].map(([k,n])=>[k,k==='buses'&&fleet()==='e'?'🚌 Электробусы':n]))+(['buses','mine','plan','park','routes','factory'].includes(sub.park)?fleetSwitch():'')+(fleet()==='e'&&['buses','mine','plan'].includes(sub.park)?ew(parkViews[sub.park]()):parkViews[sub.park]()),
   jobs:()=>`<div class="seg"><button data-a="sub:jobs:take" class="${sub.jobs==='take'?'main':''}">🔨 Торги</button><button data-a="sub:jobs:routes" class="${sub.jobs==='routes'?'main':''}">📊 Маршруты</button></div>`+(sub.jobs==='routes'?routeList():jobList()),
   base:()=>pills('base',[['parks','🏠 Парки'],['models','🚎 Модели'],['news','🕘 Новое'],['search','🔎 Поиск']])+baseViews[sub.base](),
   clan:()=>cartelView(),
@@ -946,10 +955,10 @@ function plannedBlocks(b){const out=[],add=(r,n,D,first,cls)=>{if(!ROUTES[r])ret
   for(const[k,h]of Object.entries(S.holds))if(h.bus===b.id){const[r,rest]=k.split('/'),[n,D]=rest.split('@').map(Number);add(r,n,D,h.first||null,'bid')}
   return out}
 const busBlocks=b=>[...jobBlocks(b.svc),...jobBlocks(b.job),...plannedBlocks(b)];
-function tlRows(){
+function tlRows(){const tlHome=fleet()==='e'?S.ehome:S.home;
   if(tlTab==='driver')return S.drivers.map(d=>({name:driverName(d),blocks:S.buses.flatMap(b=>[...(b.job?.kind==='naryad'&&b.job.driver===d.id?jobBlocks(b.job):[]),...(b.driver===d.id?plannedBlocks(b):[])].map(x=>({...x,info:`${x.info} · №${b.number}`})))}));
-  if(tlTab==='pit'){const now_=S.buses.filter(b=>b.park===S.home&&b.job?.kind==='repair');return Array.from({length:Math.max(pits(S.home),now_.length)},(_,i)=>({name:`Канава ${i+1}`,blocks:now_[i]?jobBlocks(now_[i].job).map(x=>({...x,title:`№${now_[i].number}`,info:`№${now_[i].number}: ${x.info}`})):[]}))}
-  return S.buses.map(b=>({name:b.number,bus:b.id,blocks:busBlocks(b)}))}
+  if(tlTab==='pit'){const now_=S.buses.filter(b=>b.park===tlHome&&b.job?.kind==='repair');return Array.from({length:Math.max(pits(tlHome),now_.length)},(_,i)=>({name:`Канава ${i+1}`,blocks:now_[i]?jobBlocks(now_[i].job).map(x=>({...x,title:`№${now_[i].number}`,info:`№${now_[i].number}: ${x.info}`})):[]}))}
+  return S.buses.filter(inFleet).map(b=>({name:b.number,bus:b.id,blocks:busBlocks(b)}))}
 function planView(){const rows=tlRows(),all=rows.flatMap(x=>x.blocks),now_=gmin();
   const t0=tlT0=Math.floor((now_-360)/180)*180,t1=Math.min(t0+9*1440,Math.max(t0+3*1440,...all.map(x=>x.z+180))),px=TL_PX[tlZoom]/60,W=Math.round((t1-t0)*px);
   const tabs=(list,cur,act)=>`<div class="rtabs">${list.map(([k,n])=>btn(n,`plan:${act}:${k}`,cur===k?'main':'')).join('')}</div>`;
@@ -1035,7 +1044,7 @@ function theme(){const t=S.set.theme==='auto'?(matchMedia('(prefers-color-scheme
   document.body.style.setProperty('--accent',S.set.accent&&isHex(c)?c:t==='dark'?'#009cbc':'#1667c9')}
 function header(){$('pname').textContent=S.name;$('ppark').textContent=PARKS[S.home].name;$('money').textContent=rub(S.money);$('lvl').textContent=`Ур.${level()} · ${S.xp-xpFor(level())}/${xpFor(level()+1)-xpFor(level())}`;$('xp').firstChild.style.width=((S.xp-xpFor(level()))/(xpFor(level()+1)-xpFor(level()))*100)+'%';$('ava').src=avatar()}
 function render(){showNet();theme();if(tab==='me'&&sub.me==='events')S.unread=0;header();
-  for(const k in pages){const e=$('p-'+k);e.style.display=tab===k?'block':'none';if(tab===k){const y=e.scrollTop;const h=pages[k]();e.innerHTML=k==='jobs'&&S.buses.some(b=>b.id===pick&&isEB(b))?ew(h):h;paint(e);e.scrollTop=y}}
+  for(const k in pages){const e=$('p-'+k);e.style.display=tab===k?'block':'none';if(tab===k){const y=e.scrollTop;const h=pages[k]();const sw=k==='jobs'?fleetSwitch():'';e.innerHTML=k==='jobs'&&S.buses.some(b=>b.id===pick&&isEB(b))?h.split(sw||"\u0000").map(ew).join(sw):h;paint(e);e.scrollTop=y}}
   $('mapnote').style.display=tab==='map'&&$('mapnote').textContent?'block':'none';
   $('mroute').style.display=tab==='map'?'block':'none';$('mapbar').style.display=tab==='map'?'flex':'none';if(tab!=='map')$('mini').style.display='none';mapPanel();
   const s=$('sheet');s.style.display=sheet?'flex':'none';
@@ -1087,10 +1096,12 @@ function act(a,sure){const[c,x,y,z,w,v]=a.split(':');const before=S?.money;
   else if(c==='size')S.set.map.size=x;
   else if(c==='find'){mpOpen='';selectBus(x)}
   else if(c==='plan'){if(x==='tab'){tlTab=y;tlSel=null}else if(x==='mode'){tlMode=y;tlSel=null}else if(x==='zoom')tlZoom=Math.max(0,Math.min(TL_PX.length-1,tlZoom+ +y));else tlSel=tlBlocks[+y]||null}
-  else if(c==='emove'){moveE();toast('Добро пожаловать в «Ржевку»!')}
+  else if(c==='emove'){moveE();S.set.fleet='e';toast('Добро пожаловать в «Ржевку»! Переключайтесь между хозяйствами вверху раздела.')}
   else if(c==='move'){movePark(x);toast('Переехали: '+PARKS[x].name)}
   else if(c==='offer'){placeBid(x,+y,+z,+w,Number($('bidsum').value));return}
-  else if(c==='routes'){tab='jobs';sub.jobs='take';pick=+x;pageNo=0;sheet=null}
+  else if(c==='fleet'){S.set.fleet=x;pick=null;flt.route='';pageNo=0}
+  else if(c==='fleetshop'){tab='park';sub.park='factory';sheet=null}
+  else if(c==='routes'){S.set.fleet=isEB(bus(+x))?'e':'t';flt.route='';tab='jobs';sub.jobs='take';pick=+x;pageNo=0;sheet=null}
   else if(c==='flt'){flt[x]=x==='day'?+y:y;pageNo=0}
   else if(c==='fsort'){flt.sort*=-1;pageNo=0}
   else if(c==='froute'){tab='jobs';sheet=null;flt.route=x;flt.tab='all';sub.jobs='take';pageNo=0;$('p-jobs').scrollTop=0}
