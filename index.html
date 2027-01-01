@@ -203,7 +203,7 @@ const payK=r=>isTR(r)?TRAM_PAY:1;
 const BASE = 40000, START = 50000, REF_IN = 10000, REF_FR = 5000, PARK_PRICE = 1000000;
 // box: где на картинке табло, стекло и бортовой номер
 const MODELS = {
-  trolza: {name:'ТролЗа-5265.00 «Мегаполис»', fab:'Тролза', lvl:1, price:100000, income:1.0, wear:1.0, cap:100, auto:false, board:[83, 130, 298, 160], win:[52, 168, 320, 288], num:[140, 330, 235, 354]},
+  trolza: {name:'ТролЗа-5265.00 «Мегаполис»', fab:'Тролза', lvl:1, price:100000, income:1.0, wear:1.0, cap:100, auto:false, board:[83, 130, 298, 160], win:[52, 168, 320, 288], num:[212, 330, 304, 354]},
   bkm32100: {name:'БКМ-32100', fab:'БКМ', lvl:2, price:115000, income:1.04, wear:0.98, cap:105, auto:false, board:[90, 123, 284, 158], win:[54, 168, 310, 285], num:[202, 360, 256, 383]},
   avangard: {name:'ВМЗ-5298.01 «Авангард» (рестайлинг)', font:'Oswald', fab:'ВМЗ', lvl:3, price:150000, income:1.1, wear:0.92, cap:95, auto:false, board:[76, 138, 256, 164], win:[52, 174, 280, 283], num:[214, 343, 252, 362]},
   maz: {name:'МАЗ-303Т22', font:'Oswald', fab:'МАЗ', lvl:4, price:180000, income:1.15, wear:0.9, cap:105, auto:false, board:[78, 95, 334, 130], win:[52, 140, 348, 255], num:[258, 295, 300, 313]},
@@ -212,9 +212,9 @@ const MODELS = {
   vitovt: {name:'БКМ «Витовт Max II»', fab:'БКМ', lvl:7, price:240000, income:1.3, wear:0.84, cap:135, auto:false, board:[60, 138, 264, 166], win:[48, 178, 290, 290], num:[208, 351, 244, 369]},
   trolza08: {name:'ТролЗа-5265.08 «Мегаполис» ТУАХ', fab:'Тролза', lvl:8, price:200000, income:1.22, wear:0.95, cap:100, auto:true, board:[88, 142, 284, 170], win:[56, 180, 320, 290], num:[232, 337, 284, 359]},
   bkm321: {name:'БКМ-321 ТУАХ', fab:'БКМ', lvl:8, price:210000, income:1.24, wear:0.92, cap:100, auto:true, board:[100, 130, 276, 154], win:[56, 173, 300, 288], num:[204, 327, 256, 350]},
-  bkmauto: {name:'ВМЗ-5298.01-50 «Авангард» ТУАХ', fab:'ВМЗ', lvl:9, price:260000, income:1.32, wear:0.85, cap:110, auto:true, board:[84,132,286,167], win:[48,176,308,300], num:[204,359,252,381]},
+  bkmauto: {name:'ВМЗ-5298.01-50 «Авангард» ТУАХ', fab:'ВМЗ', lvl:9, price:260000, income:1.32, wear:0.85, cap:107, auto:true, board:[84,132,286,167], win:[48,176,308,300], num:[204,359,252,381]},
   olgerd: {name:'БКМ-32100D «Ольгерд» ТУАХ', font:'Oswald', fab:'БКМ', lvl:10, price:280000, income:1.4, wear:0.8, cap:115, auto:true, board:[68, 122, 308, 152], win:[47, 164, 328, 278], num:[234, 332, 282, 355]},
-  k62825: {name:'КАМАЗ-62825 ТУАХ', fab:'КАМАЗ', lvl:8, price:200000, income:1.22, wear:0.93, cap:105, auto:true, board:[66, 136, 255, 165], win:[36, 172, 286, 281], num:[212, 304, 248, 319], keep:[64, 301, 122, 323]},
+  k62825: {name:'КАМАЗ-62825 ТУАХ', fab:'КАМАЗ', lvl:8, price:200000, income:1.22, wear:0.93, cap:90, auto:true, board:[66, 136, 255, 165], win:[36, 172, 286, 281], num:[212, 304, 248, 319], keep:[64, 301, 122, 323]},
   maze: {name:'МАЗ-303Е23 (электробус)', fab:'МАЗ', lvl:8, price:450000, income:1.35, wear:0.9, cap:105, auto:false, e:true, teal:true, board:[86, 47, 317, 80], win:[45, 93, 357, 232], num:[244, 296, 284, 314], keep:[111, 248, 168, 270], keep2:[163, 328, 238, 350]},
   sirius: {name:'ВМЗ-5298.02 «Сириус»', fab:'ВМЗ', lvl:8, price:385000, income:1.3, wear:0.9, cap:95, auto:false, e:true, teal:true, board:[67, 65, 334, 93], win:[55, 102, 345, 240], num:[254, 301, 304, 323], keep:[104, 300, 156, 327], keep2:[159, 335, 245, 359]},
   neva: {name:'71-932 «Невский»', fab:'ПК ТС', lvl:1, price:500000, income:1.4, wear:0.9, cap:188, capText:'176–199', auto:false, tram:'sl', cyan:true, board:[107, 183, 256, 213], numbox:[166, 149, 197, 181], win:[65, 144, 299, 339], num:[164, 394, 200, 409], keep:[123, 345, 144, 367], keep2:[170, 364, 193, 387]},
@@ -227,14 +227,15 @@ const PARKS = {
   '6':{name:'Парк № 6', addr:'Аэродромная ул., 12', pos:[59.9965,30.2876], pre:'6'},
   's':{name:'СТТП', addr:'Гражданский пр., 131', pos:[60.0403,30.4260], pre:'5'},
   'r':{name:'Парк «Ржевка»', addr:'ул. Потапова, 17', pos:[59.9603,30.4726], pre:'4', e:true, lvl:8, op:'СПб ГУП «Пассажиравтотранс»'},
-  'sl':{name:'Депо «Славянка»', addr:'пос. Шушары, Новгородский пр., 50', pos:[59.8012,30.3700], pre:'4', tram:'sl', op:'ООО «БалтНедвижСервис»'},
+  'sl':{name:'Депо «Славянка»', addr:'пос. Шушары, Новгородский пр., 50', pos:[59.7804,30.3822], pre:'4', tram:'sl', op:'ООО «БалтНедвижСервис»'},
   'ch':{name:'Депо «Чижик»', addr:'ул. Потапова, 25', pos:[59.9720,30.4645], pre:'0', tram:'ch', op:'ООО «Транспортная Концессионная Компания» (ТКК)'}
 };
 const UPGRADES = {workshop:['Мастерская (износ −10%)',40000,3], wash:['Мойка (выручка +3%)',20000,3]};
 const DRIVERS = {3:{price:3000,inc:1,br:1,pay:500}, 2:{price:8000,inc:1.08,br:.75,pay:800}, 1:{price:20000,inc:1.16,br:.5,pay:1200}};
 const MODS = {ac:['Кондиционер (выручка +5%)',3000], igbt:['Привод IGBT (износ −20%)',3000], media:['Медиаэкраны (выручка +4%)',3000]};
 const OPTIONS = {
-  curtain:{title:'Шторки', none:['Без шторок',null,0], blue:['Синие','#2457a6',500], bordo:['Бордовые с бахромой','#8e1f35',500], sun:['Солнцезащитная','#0c0e10',500]}
+  curtain:{title:'Шторки', none:['Без шторок',null,0], blue:['Синие','#2457a6',500], bordo:['Бордовые с бахромой','#8e1f35',500], sun:['Солнцезащитная','#0c0e10',500], green:['Зелёный ламбрекен','#1f6b4a',500], lace:['Белый тюль','#eef0f2',500]},
+  numfont:{title:'Шрифт бортового номера', std:['Стандартный','BortNum',0], ch:['Чижик','BortCh',500], osw:['Oswald','Oswald',500], fut:['Futuris','Futuris',500], iskra:['Искра','Iskra',500], lcd:['Табло','LCD',500], echo:['Echo','Echo',500]}
 };
 const PARTS={top:'Верх кузова',bot:'Низ кузова',white:'Полосы и белые части'};
 const COLORS=['#1565d8','#0b2e6f','#38a9e8','#1f9d55','#c62828','#ef7d00','#f4c20d','#7b3fc6','#e2649b','#f2f4f5','#8d979c','#17191b'];
@@ -485,7 +486,7 @@ function busLock(b,r,n,D){const claim=claimOf(b.id,nkey(r,n,D));if(claim)return 
   if(b.broken)return 'нужен ремонт';return ''}
 const dm=D=>new Date(D*86400000).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit',timeZone:'UTC'});
 function status(r,n,D){const key=nkey(r,n,D);if(taken(r,n,D))return['на линии','mine'];if(S.won[key])return['мой','mine'];const a=ONLINE&&auc[key];if(a){if(a.ends>now())return[(a.uid===session?.uid?'лидирую':'торги')+' · '+span(a.ends-now()),a.uid===session?.uid?'mine':'run'];if(a.uid!==session?.uid)return['занят: '+esc(String(a.name).slice(0,24)),'busy'];return['выполнен','busy']}if(!ONLINE&&S.lost[key])return['занят','busy'];const p=plan(r,n,D);return p.first?['идёт','run']:['свободен','free']}
-function jobList(){if(!S.buses.some(inFleet))return fleetSwitch()+panel('',`<p>${FLEETS[fleet()][1]} пока нет. Закажите на заводе.</p><div class="row">${btn('🏭 К заводам','fleetshop','main')}</div>`);
+function jobList(){if(fleet()==='tm'&&!S.tdepot)return fleetSwitch()+noDepot();if(!S.buses.some(inFleet))return fleetSwitch()+panel('',`<p>${FLEETS[fleet()][1]} пока нет. Закажите на заводе.</p><div class="row">${btn('🏭 К заводам','fleetshop','main')}</div>`);
   const b=curBus(),D=today()+flt.day;
   const all=R.map(x=>x[0]).filter(r=>rFleet(r)&&(!flt.route||r===flt.route)).flatMap(r=>narList(r).map(n=>({r,n,key:nkey(r,n,D),p:plan(r,n,D)}))).filter(x=>x.p.first<laps(x.r,x.n)&&(!flt.kind||kindOf(x.n)===flt.kind)&&isOpen(x.r,x.n,D));
   const groups={fit:all.filter(x=>unlocked(x.r)&&!cant(b,x.r)&&!S.lost[x.key]&&!taken(x.r,x.n,D)),mine:all.filter(x=>S.won[x.key]||S.holds[x.key]||taken(x.r,x.n,D)),free:all.filter(x=>unlocked(x.r)&&isFree(x.r,x.n,D)&&!S.won[x.key]&&!S.lost[x.key]&&!(ONLINE&&auc[x.key])),all};
@@ -509,7 +510,7 @@ function jobState(r,n,D){const key=nkey(r,n,D),[st,cls]=status(r,n,D);if(taken(r
   const a=ONLINE&&auc[key];if(a)return a.ends>now()?[`${a.uid===session?.uid?'лидирую':'торги'} · ${span(a.ends-now())}`,a.uid===session?.uid?'mine':'run']:[st,'busy'];
   if(!ONLINE&&S.lost[key])return[st,'busy'];if(isFree(r,n,D))return['свободен','free'];
   return['торги · '+span(Math.max(0,deadline(r,n,D)-now())),'run']}
-function routeList(){if(fleet()==='tm')return['sl','ch'].map(k=>themed(k,panel(`Маршруты · ${PARKS[k].name}`,`<p class="muted">${PARKS[k].op}. Все маршруты открыты сразу.</p>${PARK_ROUTES[k].map(r=>`<div class="row">${btn(`<b>${rnum(r)}</b> ${ROUTES[r][0]} — ${ROUTES[r][1]} · круг ${TRIP[r][1]} мин`,'froute:'+r)}</div>`).join('')}`))).join('');
+function routeList(){if(fleet()==='tm')return!S.tdepot?noDepot():[S.tdepot].map(k=>themed(k,panel(`Маршруты · ${PARKS[k].name}`,`<p class="muted">${PARKS[k].op}. Все маршруты открыты сразу.</p>${PARK_ROUTES[k].map(r=>`<div class="row">${btn(`<b>${rnum(r)}</b> ${ROUTES[r][0]} — ${ROUTES[r][1]} · круг ${TRIP[r][1]} мин`,'froute:'+r)}</div>`).join('')}`))).join('');
   if(fleet()==='e')return panel('Маршруты электробусов',`<p class="muted">Все открыты сразу, по 12 нарядов в день на каждом.</p><div class="rchips">${PARK_ROUTES.r.map(r=>btn(r,'froute:'+r)).join('')}</div>`);
   const own=R.map(x=>x[0]).filter(r=>inPk(r,S.home)),done=R.map(x=>x[0]).filter(r=>kindR(r)==='t'&&!inPk(r,S.home)&&S.open[r]),rest=R.map(x=>x[0]).filter(r=>kindR(r)==='t'&&!unlocked(r)),mark=r=>AUTO.has(r)?'<small>🔋</small>':'';
   const grid=list=>list.length?`<div class="rchips">${list.map(r=>btn(r+mark(r),'froute:'+r)).join('')}</div>`:'<p class="muted">Пока нет.</p>';
@@ -596,10 +597,10 @@ function driverName(d){const i=hash(S.code+d.id),f=NAMES[i%NAMES.length];return 
 const takenByOther=n=>!!(NUMS[n]&&NUMS[n]!==session?.uid)||rivals().some(([,p])=>busList(p).some(b=>b.number===n));
 const usedNum=n=>S.buses.some(b=>b.number===n)||takenByOther(n);
 function newNumber(park){let n,i=0;do n=randNum(park);while(usedNum(n)&&++i<2000);return n}
-function addBus(model,park){const id=++S.seq;S.buses.push({id,model,park,number:newNumber(park),nodes:Object.fromEntries(Object.keys(NODES).map(k=>[k,100])),tape:{},tapeN:{},km:0,batt:100,battAt:Date.now(),wear:0,broken:false,mods:[],livery:'get',paint:{},board:'orange',curtain:'none',plate:'',owned:['board:orange','board:white','curtain:none'],job:null});return id}
-function newGame(name,park){S={name,money:START+(PARK_DISC[park]?FAR_BONUS:0),home:park,parks:{},buses:[],drivers:[],seq:0,done:0,earned:0,code:code(),invitedBy:null,claimed:[],cmdT:S?.cmdT||+(localStorage.getItem('spb-cmdt')||0)};migrate();S.drivers.push({id:++S.seq,cls:3});addBus('trolza',park);giftTram();assignDrivers();save()}
+function addBus(model,park){const id=++S.seq;S.buses.push({id,model,park,number:newNumber(park),nodes:Object.fromEntries(Object.keys(NODES).map(k=>[k,100])),tape:{},tapeN:{},km:0,batt:100,battAt:Date.now(),wear:0,broken:false,mods:[],livery:'get',paint:{},board:'orange',curtain:'none',numfont:'std',plate:'',owned:['board:orange','board:white','curtain:none','numfont:std'],job:null});return id}
+function newGame(name,park){S={name,money:START+(PARK_DISC[park]?FAR_BONUS:0),home:park,parks:{},buses:[],drivers:[],seq:0,done:0,earned:0,code:code(),invitedBy:null,claimed:[],cmdT:S?.cmdT||+(localStorage.getItem('spb-cmdt')||0)};migrate();S.drivers.push({id:++S.seq,cls:3});addBus('trolza',park);assignDrivers();save()}
 const orderHours=m=>1+(MODELS[m].lvl/3|0);
-function orderBus(m,k){if(level()<MODELS[m].lvl)fail(`Доступен с ${MODELS[m].lvl} уровня`);if(MODELS[m].tram)k=MODELS[m].tram;if(MODELS[m].e){if(!S.ehome)fail('Сначала переезжайте в электробусный парк «Ржевка»');k=S.ehome}pay(MODELS[m].price);S.orders.push({id:++S.seq,model:m,park:k,ready:Date.now()+orderHours(m)*HOUR})}
+function orderBus(m,k){if(level()<MODELS[m].lvl)fail(`Доступен с ${MODELS[m].lvl} уровня`);if(MODELS[m].tram){k=MODELS[m].tram;if(k!==S.tdepot)fail('Сначала получите это депо в профиле')}if(MODELS[m].e){if(!S.ehome)fail('Сначала переезжайте в электробусный парк «Ржевка»');k=S.ehome}pay(MODELS[m].price);S.orders.push({id:++S.seq,model:m,park:k,ready:Date.now()+orderHours(m)*HOUR})}
 function deliver(){const done=S.orders.filter(o=>o.ready<=Date.now());if(!done.length)return[];S.orders=S.orders.filter(o=>!done.includes(o));return done.map(o=>{const i=addBus(o.model,o.park);assignDrivers();return `🚚 С завода прибыл ${MODELS[o.model].name} №${bus(i).number}`})}
 const taken=(r,n,D)=>S.buses.some(b=>b.job?.kind==='naryad'&&b.job.route===r&&b.job.n===n&&b.job.D===D);
 const canLeave=(park,r,n,D)=>{const p=plan(r,n,D);return p.s+p.first*cycle(r)-lead(park,r)-60};
@@ -728,16 +729,28 @@ function tick(){ageBatt();const notes=[...deliver()];
   for(const[k,w]of Object.entries(S.won))if(gmin()>=plan(w.r,w.n,w.D).end){delete S.won[k];notes.push(`⌛ Наряд ${w.r}/${w.n} (${dm(w.D)}) закончился без выезда`)}
   notes.push(...paySummary());notes.forEach(note);if(notes.length)save();return notes}
 // первый «Невский» — в подарок, один раз
-function giftTram(){if(S.giftTram)return;S.giftTram=1;const id=addBus('neva','sl');bus(id).gift=true;assignDrivers();note(`🎁 В депо «Славянка» вас ждёт трамвай «Невский» №${bus(id).number}`)}
+// трамвайное депо: своё только одно, получить или переехать стоит TDEPOT
+const TDEPOT=25000;
+function removeTrams(k){const mine=r=>{r=r.split('/')[0];return k?kindR(r)===k:isTR(r)};
+  S.buses=S.buses.filter(b=>!(isTram(b)&&(!k||MODELS[b.model].tram===k)));S.orders=S.orders.filter(o=>!(MODELS[o.model].tram&&(!k||MODELS[o.model].tram===k)));
+  for(const o of[S.won,S.holds,S.lost])for(const key in o)if(mine(key))delete o[key];if(S.auc&&mine(S.auc.key))S.auc=null}
+// разовый сброс после обновления; купленные трамваи и заказы возвращаем деньгами
+function resetTrams(){if(S.td3)return;S.td3=1;const had=S.tdepot||S.buses.some(isTram),fee=S.tdepot?TDEPOT:0;S.tdepot=null;const back=fee+[...S.buses.filter(b=>isTram(b)&&!b.gift),...S.orders.filter(o=>MODELS[o.model].tram)].reduce((a,x)=>a+MODELS[x.model].price,0);
+  removeTrams();if(back){S.money+=back;(S.hist??=[]).unshift({t:Date.now(),label:'Возврат за депо и трамваи',d:back})}
+  if(had){(S.log??=[]).unshift({t:Date.now(),text:'🚋 Трамвайные депо сброшены. Выбрать депо заново можно в профиле.'});S.unread=(S.unread||0)+1}}
+function buyDepot(k){if(!PARKS[k]?.tram||S.tdepot===k)fail('Это депо уже ваше');pay(TDEPOT);const old=S.tdepot;if(old){removeTrams(old);S.parks[old]={slots:0,workshop:0,wash:0}}
+  S.tdepot=k;const id=addBus(Object.keys(MODELS).find(m=>MODELS[m].tram===k),k);bus(id).gift=true;assignDrivers();note(`🎁 В депо «${k==='sl'?'Славянка':'Чижик'}» вас ждёт трамвай №${bus(id).number}`)}
+const noDepot=()=>panel('🚋 Трамвай',`<p>Трамвайного депо у вас пока нет.</p><div class="row">${btn('👤 Выбрать в профиле','tab:me','main')}</div>`);
+const depotPanel=()=>panel('🚋 Выбрать трамвай',`<p class="muted">Своё депо может быть только одно. Получить или переехать: ${rub(TDEPOT)}, один трамвай в подарок. При переезде трамваи и прогресс прежнего депо удаляются, троллейбусы не меняются.</p>`+['sl','ch'].map(k=>`<div class="row">${S.tdepot===k?`<b>✅ ${PARKS[k].name}: ваше депо</b>`:btn(`${S.tdepot?'Переехать в':'Получить'} ${PARKS[k].name} · ${rub(TDEPOT)}`,'tdepot:'+k,'main')}</div>`).join(''));
 function sellPrice(b){const avg=Object.values(b.nodes).reduce((a,v)=>a+v,0)/Object.keys(b.nodes).length;return Math.round(MODELS[b.model].price*.6*(.5+avg/200)*.9)}
 function migrate(){S.open??={};S.orders??=[];S.xp??=(S.done||0)*100;const hadBuses=!!S.buses.length;
   for(const b of S.buses){if(!numOk(b.number,b.park)){let n,i=0;do n=randNum(b.park);while(S.buses.some(o=>o.number===n)&&++i<2000);b.number=n}if(!MODELS[b.model])b.model='trolza'}S.home??=Object.keys(S.parks)[0]||'1';for(const k in PARKS)S.parks[k]??={slots:0,workshop:0,wash:0};
   S.won??={};S.lost??={};S.holds??={};S.claimedKeys??={};for(const k in S.won)if(typeof S.won[k]!=='object'){S.money+=S.won[k];delete S.won[k]}else if(S.won[k].D<today()-1)delete S.won[k];
   for(const k in S.claimedKeys)if(!(S.claimedKeys[k]>=today()-4))delete S.claimedKeys[k];if(!S.adm)delete S.dev;if(ONLINE)S.auc=null;
   if(tgName&&S.name==='Игрок')S.name=tgName;
-  if(hadBuses&&S.drivers)giftTram();
+  resetTrams();
   for(const k in S.lost)if(!(S.lost[k]?.D>=today()))delete S.lost[k];if(S.auc&&!(S.auc.D>=today()))S.auc=null;
-  for(const b of S.buses)if(b.job?.kind==='naryad'&&b.job.D==null)b.job.D=today(b.job.s);delete S.set?.autoNaryad;S.log??=[];S.hist??=[];S.unread??=0;for(const b of S.buses){if(b.job?.kind==='naryad'&&!b.job.real)b.job=null;if(b.last&&!b.last.n)delete b.last}S.set={theme:'auto',newyear:true,accent:false,toasts:true,main:null,autoGo:true,...S.set};for(const b of S.buses){if(!b.nodes){b.nodes=Object.fromEntries(Object.keys(NODES).map(k=>[k,Math.max(25,Math.round(100-(b.wear||0)/2))]));if(b.broken)b.nodes.rods=10}for(const k in NODES)b.nodes[k]??=90;b.tape??={};b.tapeN??={};b.km??=0;b.batt??=100;b.battAt??=Date.now();setBroken(b);b.paint??={};if(isTram(b)){const n=Object.keys(b.paint).length;if(n){S.money+=n*EXTRA.paint;b.paint={}}b.livery='get'}if(OLD_LIVERY[b.livery]){b.paint={top:OLD_LIVERY[b.livery],bot:OLD_LIVERY[b.livery]};b.livery='get'}}
+  for(const b of S.buses)if(b.job?.kind==='naryad'&&b.job.D==null)b.job.D=today(b.job.s);delete S.set?.autoNaryad;S.log??=[];S.hist??=[];S.unread??=0;for(const b of S.buses){if(b.job?.kind==='naryad'&&!b.job.real)b.job=null;if(b.last&&!b.last.n)delete b.last}S.set={theme:'auto',newyear:true,accent:false,toasts:true,main:null,autoGo:true,...S.set};for(const b of S.buses){if(!b.nodes){b.nodes=Object.fromEntries(Object.keys(NODES).map(k=>[k,Math.max(25,Math.round(100-(b.wear||0)/2))]));if(b.broken)b.nodes.rods=10}for(const k in NODES)b.nodes[k]??=90;b.tape??={};b.tapeN??={};b.numfont??='std';if(b.owned&&!b.owned.includes('numfont:std'))b.owned.push('numfont:std');b.km??=0;b.batt??=100;b.battAt??=Date.now();setBroken(b);b.paint??={};if(isTram(b)){const n=Object.keys(b.paint).length;if(n){S.money+=n*EXTRA.paint;b.paint={}}b.livery='get'}if(OLD_LIVERY[b.livery]){b.paint={top:OLD_LIVERY[b.livery],bot:OLD_LIVERY[b.livery]};b.livery='get'}}
   for(const p of Object.values(S.parks))if(p.slots>0){const back=30000*p.slots*(p.slots+1)/2;S.money+=back;p.slots=0;(S.hist??=[]).unshift({t:Date.now(),label:'Возврат за места в парке',d:back});(S.log??=[]).unshift({t:Date.now(),text:`🅿️ Места в парке теперь без ограничений. За купленные расширения вернули ${rub(back)}`});S.unread=(S.unread||0)+1}
   assignDrivers();S.set.botShift??=true;S.set.botPay??=true;S.salary??={};S.mail??={};
   for(const w of Object.values(S.won))w.at??=gmin();
@@ -873,9 +886,7 @@ function draw(cv,b){const m=MODELS[b.model],im=imgs[b.model];cv.width=im.width;c
   const box=([x,y,X,Y],fill)=>{g.fillStyle=fill;g.fillRect(x,y,X-x,Y-y)};
   const text=(s,x,y,size,max,color)=>{g.fillStyle=color;g.textAlign='center';g.textBaseline='middle';g.font=`bold ${size}px "Arial Narrow",Arial,sans-serif`;g.fillText(s,x,y,max)};
   const [wx,wy,wX,wY]=m.win,cur=OPTIONS.curtain[b.curtain][1];
-  if(b.curtain==='sun')box([wx,wy,wX,wy+34],cur);
-  else if(cur){for(const x of [wx,wX-34]){box([x,wy,x+34,wY-18],cur);g.fillStyle='#0006';for(let i=x+6;i<x+34;i+=9)g.fillRect(i,wy,2,wY-18-wy)}
-    if(b.curtain==='bordo'){box([wx,wy,wX,wy+14],cur);g.fillStyle='#e2b84c';for(let i=wx+3;i<wX-3;i+=8)g.fillRect(i,wy+14,3,8)}}
+  if(cur)curtains(g,b.curtain,cur,wx,wy,wX-wx,wY-wy);
   const j=b.job&&(b.job.kind==='naryad'||b.job.kind==='test')?b.job:null,dest=j?ROUTES[j.route][1-(where(j)?.dir??0)]:'';
   const [bx,by,bX,bY]=m.board,num=j?rnum(j.route):'';
   if(m.tram)tramBoard(g,m,j,dest);
@@ -889,9 +900,20 @@ function draw(cv,b){const m=MODELS[b.model],im=imgs[b.model];cv.width=im.width;c
   // у трамваев табличек под стеклом нет
   if(j&&!m.tram)plate(g,m,j.route);
   const [nx,ny,nX,nY]=m.num,c=around(g,m.num);
-  box(m.num,`rgb(${c})`);g.fillStyle=c[0]*.3+c[1]*.6+c[2]*.1>(m.e?100:150)?'#111':'#fff';g.textAlign='center';g.textBaseline='middle';g.font=m.tram==='ch'?'26px BortCh,serif':`${Math.min(22,nY-ny)}px BortNum,Arial,sans-serif`;g.fillText(b.number,(nx+nX)/2,(ny+nY)/2+1,nX-nx)}
+  box(m.num,`rgb(${c})`);g.fillStyle=c[0]*.3+c[1]*.6+c[2]*.1>(m.e?100:150)?'#111':'#fff';g.textAlign='center';g.textBaseline='middle';g.font=m.tram==='ch'?'26px BortCh,serif':`${Math.min(22,nY-ny)}px ${OPTIONS.numfont[kindB(b)==='t'&&b.numfont||'std']?.[1]||'BortNum'},Arial,sans-serif`;g.fillText(b.number,(nx+nX)/2,(ny+nY)/2+1,nX-nx)}
 const icons={};
-function icon(b){const k=[b.model,Object.values(b.paint||{}),b.number,b.curtain,b.job?.kind,b.job?.route,(b.job?.kind==='naryad'||b.job?.kind==='test')&&where(b.job)?.dir].join('|');
+Promise.all(Object.values(OPTIONS.numfont).filter(Array.isArray).map(v=>document.fonts?.load('20px '+v[1]))).then(()=>{for(const k in icons)delete icons[k]}).catch(()=>{});
+// шторки закрывают не больше ~17% лобового стекла
+function curtains(g,kind,color,x,y,w,h){g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.translate(x,y);g.fillStyle=color;
+  const band=t=>g.fillRect(0,0,w,h*t),waves=(top,n,d)=>{g.beginPath();g.moveTo(0,0);g.lineTo(0,top);for(let i=0;i<n;i++)g.quadraticCurveTo(w*(i+.5)/n,top+d*2,w*(i+1)/n,top);g.lineTo(w,0);g.fill()};
+  const sides=(k,len)=>{for(const m of[0,1]){g.save();if(m){g.translate(w,0);g.scale(-1,1)}g.beginPath();g.moveTo(0,0);g.lineTo(w*k,0);g.quadraticCurveTo(w*k*.8,h*len*.6,w*k*.35,h*len*.72);g.quadraticCurveTo(w*k*.7,h*len*.85,w*k*.6,h*len);g.lineTo(0,h*len);g.fill();g.fillStyle='#0004';g.fillRect(w*k*.25,0,1.5,h*len*.65);g.fillRect(0,h*len*.7,w*k*.4,3);g.restore()}};
+  if(kind==='sun'){band(.15);g.fillStyle='#fff3';g.fillRect(0,h*.15-2,w,1)}
+  else if(kind==='blue'){band(.05);sides(.11,.75)}
+  else if(kind==='bordo'){waves(h*.08,6,h*.025);sides(.05,.55);g.fillStyle='#e2b84c';for(let i=3;i<w;i+=7)g.fillRect(i,h*.08+Math.abs(Math.sin(i/w*6*Math.PI))*h*.025,2,4)}
+  else if(kind==='green'){waves(h*.1,4,h*.045);g.fillStyle='#0003';for(let i=1;i<12;i++)g.fillRect(w*i/12,0,2,h*.1)}
+  else{g.globalAlpha=.85;waves(h*.09,10,h*.025);sides(.04,.6);g.fillStyle='#7d8894';for(let i=5;i<w;i+=9)g.fillRect(i,h*.06,2,2)}
+  g.restore()}
+function icon(b){const k=[b.model,Object.values(b.paint||{}),b.number,b.curtain,b.numfont,b.job?.kind,b.job?.route,(b.job?.kind==='naryad'||b.job?.kind==='test')&&where(b.job)?.dir].join('|');
   if(!icons[k]){const c=document.createElement('canvas');draw(c,b);icons[k]=c.toDataURL()}return icons[k]}
 
 // ===== интерфейс =====
@@ -938,7 +960,7 @@ const parkViews={
   buses:()=>buses(S.buses.filter(inFleet),'Здесь пока пусто. Закажите на заводе.'),
   mine:()=>buses(active().filter(inFleet),'Сейчас никто не на линии и не в ремонте.'),
   plan:()=>planView(),
-  park:()=>(S.ehome||fleet()!=='t'?'':panel('⚡ Электробусный парк «Ржевка»',`<p>${PARKS.r.addr} · обслуживает ${PARKS.r.op}.</p><p class="muted">Электробусы МАЗ-303Е23 и «Сириус», маршруты № 19, 27, 102, 183, бортовые номера 4***. Доступен с ${PARKS.r.lvl} уровня. Троллейбусы останутся в вашем парке и продолжат работать.</p><div class="row">${level()<PARKS.r.lvl?btn(`🔒 с ${PARKS.r.lvl} уровня`,'close','',true):btn('Переехать · '+rub(EXTRA.epark),'emove','main')}</div>`))+(fleet()!=='t'?'':panel('🚚 Переезд в другой парк',`<p class="muted">Троллейбусы едут в новый парк своим ходом, по одному каждые ${MOVE_GAP} мин. Цена: за каждый троллейбус путь × ${MOVE_KM} ₽/км + ${MOVE_BUS} ₽ за перегон и сбор ${rub(EXTRA.move)}${sale(EXTRA,'move')} за переезд. Канавы и улучшения переезжают с вами, бортовые номера получат первую цифру нового парка. Переехать можно, только если все троллейбусы свободны на время перегона.</p><p>⚠️ После переезда <b>парковые рейсы считаются от нового парка</b>: изменятся расходы и время выезда у будущих нарядов и ставок.</p><p>🏠 <b>Скидка парка</b> на ремонт, ТО, КР и мастерскую: №1 (окраина) −35%, СТТП (пригород) −25%.</p>`+Object.entries(PARKS).filter(([k,p])=>k!==S.home&&!p.e&&!p.tram).map(([k,p])=>`<div class="row">${btn(`<b>${p.name}</b> · ${p.addr} · ${rub(movePrice(k))}${PARK_DISC[k]?` · скидка ${PARK_DISC[k]*100}%`:''}`,'move:'+k)}</div>`).join('')))+Object.entries(PARKS).filter(([k,p])=>fleet()==='tm'?p.tram:k===(fleet()==='e'?S.ehome:S.home)).map(([k,p])=>{const own=S.parks[k];return themed(p.tram||(p.e?'e':'t'),panel(`🏠 ${p.name}`,ew(`<span class="muted">${p.addr}${p.op?' · '+p.op:''}</span><div class="row">`
+  park:()=>(S.ehome||fleet()!=='t'?'':panel('⚡ Электробусный парк «Ржевка»',`<p>${PARKS.r.addr} · обслуживает ${PARKS.r.op}.</p><p class="muted">Электробусы МАЗ-303Е23 и «Сириус», маршруты № 19, 27, 102, 183, бортовые номера 4***. Доступен с ${PARKS.r.lvl} уровня. Троллейбусы останутся в вашем парке и продолжат работать.</p><div class="row">${level()<PARKS.r.lvl?btn(`🔒 с ${PARKS.r.lvl} уровня`,'close','',true):btn('Переехать · '+rub(EXTRA.epark),'emove','main')}</div>`))+(fleet()!=='t'?'':panel('🚚 Переезд в другой парк',`<p class="muted">Троллейбусы едут в новый парк своим ходом, по одному каждые ${MOVE_GAP} мин. Цена: за каждый троллейбус путь × ${MOVE_KM} ₽/км + ${MOVE_BUS} ₽ за перегон и сбор ${rub(EXTRA.move)}${sale(EXTRA,'move')} за переезд. Канавы и улучшения переезжают с вами, бортовые номера получат первую цифру нового парка. Переехать можно, только если все троллейбусы свободны на время перегона.</p><p>⚠️ После переезда <b>парковые рейсы считаются от нового парка</b>: изменятся расходы и время выезда у будущих нарядов и ставок.</p><p>🏠 <b>Скидка парка</b> на ремонт, ТО, КР и мастерскую: №1 (окраина) −35%, СТТП (пригород) −25%.</p>`+Object.entries(PARKS).filter(([k,p])=>k!==S.home&&!p.e&&!p.tram).map(([k,p])=>`<div class="row">${btn(`<b>${p.name}</b> · ${p.addr} · ${rub(movePrice(k))}${PARK_DISC[k]?` · скидка ${PARK_DISC[k]*100}%`:''}`,'move:'+k)}</div>`).join('')))+(fleet()==='tm'&&!S.tdepot?noDepot():'')+Object.entries(PARKS).filter(([k,p])=>fleet()==='tm'?k===S.tdepot:k===(fleet()==='e'?S.ehome:S.home)).map(([k,p])=>{const own=S.parks[k];return themed(p.tram||(p.e?'e':'t'),panel(`🏠 ${p.name}`,ew(`<span class="muted">${p.addr}${p.op?' · '+p.op:''}</span><div class="row">`
       +(own?`<span class="muted">${p.e?'электробусов в '+p.name.replace('Парк','парке'):p.tram?'трамваев в депо':'троллейбусов'}: ${inPark(k)} · мест без ограничений · ${taxRate(k)?`налог ${taxRate(k)*100}% с выручки нарядов`:`налог появится с ${TAX_FROM+1}-го ${p.e?'электробуса':'троллейбуса'}`}</span><p class="muted">Налог: 11–20 ${p.e?'электробусов':'троллейбусов'} в парке — 10% выручки, 21 и больше — 15%.</p>`+Object.entries(UPGRADES).map(([u,[n,c,mx]])=>btn(`${n} ${own[u]}/${mx}${own[u]<mx?' · '+rub(Math.round(c*(own[u]+1)*(u==='workshop'?1-(PARK_DISC[k]||0):1)))+sale(UPGRADES[u],1):''}`,`up:${k}:${u}`,'',own[u]>=mx)).join('')
           :'')+'</div>',p.tram?'sl':'t')))}).join(''),
   routes:()=>routeList(),
@@ -946,7 +968,7 @@ const parkViews={
       +'<div class="row">'+Object.entries(DRIVERS).map(([c,d])=>btn(`Нанять ${c} кл. · ${rub(d.price)}${sale(d,'price')}`,'hire:'+c)).join('')+'</div>'),
   reserve:()=>buses(S.buses.filter(b=>!b.job),'В резерве пусто: все машины заняты.'),
   factory:()=>(S.orders.length?panel('🚚 Заказы в пути',S.orders.map(o=>`<p>${MODELS[o.model].name} → ${PARKS[o.park].name} · <span data-end="${o.ready}">${left({end:o.ready})}</span></p>`).join('')):'')
-      +[...new Set(Object.values(MODELS).filter(m=>(m.tram?'tm':m.e?'e':'t')===fleet()).map(m=>m.fab))].map(f=>panel('🏭 Завод '+f,'<div class="grid">'+Object.entries(MODELS).filter(([,m])=>m.fab===f&&(m.tram?'tm':m.e?'e':'t')===fleet()).map(([k,m])=>`<div class="card${themeCls(m.tram||(m.e?'e':'t'))}"><img src="${SPRITES[k]}" alt=""><b>${m.name}</b><br>${rub(m.price)}${sale(m,'price')}<br><span class="muted">мест ${m.capText||m.cap}, выручка ×${m.income}, износ узлов ×${m.wear}${m.auto?', 🔋':''}<br>поставка ${orderHours(k)} ч</span><div class="row">`
+      +[...new Set(Object.values(MODELS).filter(m=>(m.tram?'tm':m.e?'e':'t')===fleet()&&(!m.tram||m.tram===S.tdepot)).map(m=>m.fab))].map(f=>panel('🏭 Завод '+f,'<div class="grid">'+Object.entries(MODELS).filter(([,m])=>m.fab===f&&(m.tram?'tm':m.e?'e':'t')===fleet()&&(!m.tram||m.tram===S.tdepot)).map(([k,m])=>`<div class="card${themeCls(m.tram||(m.e?'e':'t'))}"><img src="${SPRITES[k]}" alt=""><b>${m.name}</b><br>${rub(m.price)}${sale(m,'price')}<br><span class="muted">мест ${m.capText||m.cap}, выручка ×${m.income}, износ узлов ×${m.wear}${m.auto?', 🔋':''}<br>поставка ${orderHours(k)} ч</span><div class="row">`
         +(level()<m.lvl?`<span>🔒 с ${m.lvl} уровня</span>`:(m.e&&!S.ehome?'<span>🔒 нужен парк «Ржевка»</span>':btn('Заказать',`order:${k}`,'main')))+'</div></div>').join('')+'</div>')).join('')
       +(fleet()==='tm'?'':panel('🔧 ПТЗ: капитальный ремонт',`5 часов, ${rub(SERVICE.kr)}${sale(SERVICE,'kr')} (ночью ×1,5, в дальних парках дешевле): все узлы 100%, пробег обнуляется. Берут, если есть узел ниже 70 или пробег от 500 км.`)
       +buses(S.buses.filter(b=>b.job?.kind==='kr'||needKr(b)),'Пока отправлять на КР нечего.',b=>btn('На КР',`srv:${b.id}:kr`,'main',!!b.job||!needKr(b)))),
@@ -992,7 +1014,7 @@ function adminView(){const tabs=`<div class="seg">${[['players','👥 Игрок
     +panel('Цены по отдельности',`<input id="pq" placeholder="Найти цену: Невский, водитель, КР…" autocomplete="off" value="${esc(pq)}"><p class="muted">Слева цена, справа изменение в %.</p><div class="row">${btn('Применить для всех','prices','main')}${btn('Вернуть стандартные','pricesreset')}</div>${FIELDS.map(f=>`<p class="pr" ${pq&&!f.label.toLowerCase().includes(pq.toLowerCase())?'hidden':''}>${f.label}${isPrice(f.key)?` <span class="muted">(стандарт ${f.def})</span>`:''}<span class="prow"><input type="number" min="0" data-price="${f.key}" value="${f.obj[f.prop]}">${isPrice(f.key)?`<input type="number" min="-100" data-pct="${f.key}" value="${toPct(f.obj[f.prop],f.def)}"><span>%</span>`:''}</span></p>`).join('')}<div class="row">${btn('Применить для всех','prices','main')}</div>`)}
 const hideBox=()=>`<p><label><input type="checkbox" data-set="hideTop" ${S.set.hideTop?'checked':''}>Скрыть меня из рейтинга (меня не увидит никто)</label></p>`;
 const meViews={
-  about:()=>panel('',`<div class="card"><img src="${avatar()}" alt="" style="height:60px"><div class="grow"><b>${esc(S.name)}</b><br><span class="muted">${level()}-й уровень</span></div></div>
+  about:()=>depotPanel()+panel('',`<div class="card"><img src="${avatar()}" alt="" style="height:60px"><div class="grow"><b>${esc(S.name)}</b><br><span class="muted">${level()}-й уровень</span></div></div>
       <div class="stats">${Object.entries(FLEETS).map(([k,[,n]])=>[S.buses.filter(b=>fleetB(b)===k).length,n]).filter(x=>x[0]).map(([c,n])=>`<div><b>${c}</b>${n.toLowerCase()}</div>`).join('')}<div><b>${rub(S.money)}</b>на счёте</div><div><b>${level()}</b>уровень</div></div>
       <div class="row">${btn('📒 История баланса','sheet:history')}${btn('⭐ Уровень и опыт','sheet:xp')}</div>`)
     +panel('⚙️ Настройки',`<p><label><input type="checkbox" data-set="music" ${S.set.music!==false?'checked':''}>🎵 Музыка в игре</label></p><p>Своя фоновая музыка: ${ownMusic?'<b>'+esc(ownMusic.name)+'</b>':'<span class="muted">не выбрана, играет стандартная</span>'}</p><input type="file" id="mus" accept="audio/*,.mp3,.m4a,.ogg,.wav"><div class="row">${btn('Вернуть стандартную','nomusic','',!ownMusic)}</div><p class="muted">Файл до 30 МБ. Хранится только на этом устройстве.</p>`+hideBox())
@@ -1071,7 +1093,7 @@ const sheets={
     ${b.job?.kind==='naryad'?btn('🗓️ Расписание',`sched:${b.job.route}:${b.job.n}:${b.job.D}:${Math.max(b.job.first,Math.min(b.job.laps-1,Math.floor((gmin()-b.job.s)/cycle(b.job.route))))}:${id}`,'main'):''}<h2>Водитель</h2><select id="drv" data-bus-id="${id}" ${busy?'disabled':''}>${b.driver?'':'<option value="">Без своего водителя</option>'}${S.drivers.map(d=>`<option value="${d.id}" ${d.id===b.driver?'selected':''}>${driverName(d)}, ${d.cls} класс</option>`).join('')}</select><h2>Узлы: риск</h2><p class="muted">Ремонт занимает 20–60 мин на канаве: занято ${pitsBusy(b.park)} из ${pits(b.park)}.${PARK_DISC[b.park]?` Скидка дальнего парка ${PARK_DISC[b.park]*100}%.`:''}${isNight()?' Сейчас ночной тариф ×1,5.':''}</p><p class="muted">Шанс поломки на наряде ~200 км: <b>${risk(b)}%</b></p>${Object.entries(NODES).filter(([k])=>nodeKeys(b).includes(k)).map(([k,[title,,,type]])=>{const h=b.nodes[k];return `<div class="node"><div>${nodeName(b,k)}<br><span class="muted">${ON_BREAK[type]}${b.tape[k]?' · на изоленте':''}</span></div>${riskBar(h,50)}<b>${wearRisk(h)}%</b><div class="row">${btn('Изолента',`tape:${id}:${k}`,'',busy||h>=70||b.tapeN[k]>=2)}${btn('Ремонт '+rub(fixCost(b,k))+sale(NODES[k],1),`fix:${id}:${k}`,'',busy||h>=100)}</div></div>`}).join('')}${hasBatt(b)?`<div class="node"><div>🔋 Батареи<br><span class="muted">${battery(b)<BATT_MIN?'изношены: нужен КР':'меняются только на КР на ПТЗ'}</span></div>${riskBar(battery(b),50)}<b>${wearRisk(battery(b))}%</b></div>`:''}
     <div class="row">${btn('Починить всё · '+rub(nodeKeys(b).reduce((a,k)=>a+fixCost(b,k),0))+repairSale(b,nodeKeys(b)),'fixall:'+id,'main',busy)}${btn('❓ Как изнашиваются и ломаются узлы','sheet:nodes')}</div><h2>Модернизация</h2><p class="muted">Каждая занимает ${MODTIME.min} мин, всё это время троллейбус не выезжает.</p><div class="row">${Object.entries(MODS).map(([k,[n,c]])=>btn(b.mods.includes(k)?'✅ '+n:`${n} · ${rub(c)}${sale(MODS[k],1)}`,`mod:${id}:${k}`,'',busy||b.mods.includes(k))).join('')}</div>
     ${m.tram?'':`<h2>Окраска · ${rub(EXTRA.paint)}${sale(EXTRA,'paint')} за часть</h2>${Object.entries(PARTS).map(([part,title])=>`<p>${title}</p><div class="paint">${COLORS.map(c=>`<button data-a="paint:${id}:${part}:${c}" class="${b.paint?.[part]===c?'sel':''}" style="background:${c}" aria-label="${title} ${c}"></button>`).join('')}<input type="color" data-paint="${id}:${part}" value="${b.paint?.[part]||'#1565d8'}" aria-label="${title}: свой цвет"></div>`).join('')}<div class="row">${btn('Заводская окраска (бесплатно)','paint:'+id+':all:')}</div>`}
-    ${Object.entries(OPTIONS).map(([f,{title,...o}])=>`<h2>${title}</h2><div class="row">${Object.entries(o).map(([k,v])=>btn(v[0]+(b.owned.includes(f+':'+k)?'':' · '+rub(v[2])+sale(v,2)),`set:${id}:${f}:${k}`,b[f]===k?'main':'')).join('')}</div>`).join('')}
+    ${Object.entries(OPTIONS).filter(([f])=>f!=='numfont'||kindB(b)==='t').map(([f,{title,...o}])=>`<h2>${title}</h2><div class="row">${Object.entries(o).map(([k,v])=>btn(v[0]+(b.owned.includes(f+':'+k)?'':' · '+rub(v[2])+sale(v,2)),`set:${id}:${f}:${k}`,b[f]===k?'main':'')).join('')}</div>`).join('')}
     <h2>Бортовой номер</h2><input id="num" inputmode="numeric" maxlength="${b.park==='ch'?3:4}" value="${b.number}"><div class="row">${btn('Сменить номер · '+rub(EXTRA.number)+sale(EXTRA,'number'),'number:'+id)}</div><div class="row">${btn('Закрыть','close')}</div>`},
   nodes:()=>`<h2>Узлы и поломки</h2><p>Полоска показывает риск узла, то есть его износ: 100 минус состояние. Поломка на линии возможна при риске больше 45% (состояние ниже 55), при риске больше 80% троллейбус не выпустят.</p><p>🔋 Батареи есть только у троллейбусов с УАХ. Они стареют со временем и с каждым нарядом, на маршрутах без УАХ чуть быстрее. Меняет их только КР на ПТЗ. При износе больше 80% троллейбус не выйдет на маршрут с УАХ.</p><p>У каждого узла состояние от 0 до 100. Ниже 55 возможна поломка на линии, ниже 20 троллейбус не выпустят.</p><p>После 1000 км с последнего КР износ растёт на 20% за каждую тысячу. ТО за последние 3 суток замедляет износ на 20% и даёт +10% опыта. Изолента бесплатно поднимает узел на 30 (не выше 70), но он изнашивается вдвое быстрее; не больше двух раз до ремонта.</p><p>🦏 «Носорог» (${rub(TOW)}): тягач КамАЗ приезжает и тянет в парк, часть выручки теряется.<br>↩️ Уходит в парк сам, часть выручки теряется.<br>⏩ Дорабатывает наряд, штраф ${rub(REMARK)}.</p>${Object.values(NODES).map(([t,c,w,type])=>`<p><b>${t}</b>: износ ${w>1?'средний':'медленный'}, ${rub(c)} за единицу<br><span class="muted">${ON_BREAK[type]}</span></p>`).join('')}${btn('Понятно','close')}`,
   park:k=>{const p=PARKS[k],rows=parkRoster(k);return `<h2>${p.name}</h2><p class="muted">${p.addr}</p><p>Игроков в парке: <b>${rows.length}</b> · троллейбусов: <b>${rows.reduce((a,x)=>a+x.nums.length,0)}</b></p>${rows.map(x=>`<p><b>${esc(x.name)}</b> · ${x.nums.length}<span class="nums">${x.nums.map(n=>`<span>${n}</span>`).join('')}</span></p>`).join('')||'<p class="muted">Здесь пока никого.</p>'}${btn('Закрыть','close')}`},
@@ -1166,6 +1188,7 @@ function question(c,x,y,z,w){const m=S&&{
     paint:()=>y==='all'?'Вернуть заводскую окраску?':bus(+x).paint?.[y]===z?'':`Покрасить «${PARTS[y]}» за ${rub(EXTRA.paint)}?`,
     go:()=>`Выпустить троллейбус на наряд ${y}/${z}?`,testgo:()=>`Отправить троллейбус на обкатку маршрута ${x}?`,
     emove:()=>`Переехать в электробусный парк «Ржевка» за ${rub(EXTRA.epark)}? Троллейбусы останутся в своём парке.`,
+    tdepot:()=>`${S.tdepot?'Переехать':'Получить депо'}: ${PARKS[x].name} за ${rub(TDEPOT)}?${S.tdepot?' Все трамваи и прогресс прежнего депо удалятся.':''}`,
     move:()=>`Переехать в ${PARKS[x].name} за ${rub(movePrice(x))}?`,sell:()=>`Продать №${bus(+x).number} за ${rub(sellPrice(bus(+x)))}?`,
     cart:()=>({leave:'Выйти из клана? Ваши лоты вернутся к вам.',kick:'Исключить игрока из клана?',del:'Удалить клан?',give:`Отдать наряд ${y}/${z} участнику клана? Он заплатит вам цену наряда.`,sell:`Выставить троллейбус за ${rub(Number(cSellPrice)||0)}?`,take:'Забрать этот лот?'})[x]||'',
     code:()=>'Применить код?'}[c];return m?m():''}
@@ -1193,6 +1216,7 @@ function act(a,sure){const[c,x,y,z,w,v]=a.split(':');const before=S?.money;
   else if(c==='find'){mpOpen='';selectBus(x)}
   else if(c==='plan'){if(x==='tab'){tlTab=y;tlSel=null}else if(x==='mode'){tlMode=y;tlSel=null}else if(x==='zoom')tlZoom=Math.max(0,Math.min(TL_PX.length-1,tlZoom+ +y));else tlSel=tlBlocks[+y]||null}
   else if(c==='emove'){moveE();S.set.fleet='e';toast('Добро пожаловать в «Ржевку»! Переключайтесь между хозяйствами вверху раздела.')}
+  else if(c==='tdepot'){buyDepot(x);S.set.fleet='tm';toast('Депо ваше: '+PARKS[x].name)}
   else if(c==='move'){movePark(x);toast('Переехали: '+PARKS[x].name)}
   else if(c==='offer'){placeBid(x,+y,+z,+w,Number($('bidsum').value));return}
   else if(c==='mode'){S.set.mode=x;pick=null;flt.route='';pageNo=0}
@@ -1501,9 +1525,9 @@ function cleanOffer(o){if(!o||o.taken||!Number.isFinite(o.price)||o.price<0||o.p
   if(o.type==='bus')return d&&Object.hasOwn(MODELS,d.model)&&ANYNUM.test(d.number)?{...o,d}:null;
   return null}
 function cleanBus(d){const num=(v,a,b,def)=>Number.isFinite(v)?Math.max(a,Math.min(b,v)):def,opt=(f,v,def)=>Object.hasOwn(OPTIONS[f],v)?v:def;
-  const b={model:d.model,park:MODELS[d.model].tram||(MODELS[d.model].e?S.ehome:S.home),number:d.number,nodes:Object.fromEntries(Object.keys(NODES).map(k=>[k,num(d.nodes?.[k],0,100,90)])),tape:{},tapeN:{},km:num(d.km,0,1e7,0),batt:num(d.batt,0,100,100),battAt:Date.now(),wear:0,broken:false,mods:(Array.isArray(d.mods)?d.mods:[]).filter(m=>Object.hasOwn(MODS,m)),livery:'get',paint:cleanLook(d)?.paint||{},board:d.board==='white'?'white':'orange',curtain:opt('curtain',d.curtain,'none'),plate:'',owned:['board:orange','board:white','curtain:none'],job:null};
+  const b={model:d.model,park:MODELS[d.model].tram||(MODELS[d.model].e?S.ehome:S.home),number:d.number,nodes:Object.fromEntries(Object.keys(NODES).map(k=>[k,num(d.nodes?.[k],0,100,90)])),tape:{},tapeN:{},km:num(d.km,0,1e7,0),batt:num(d.batt,0,100,100),battAt:Date.now(),wear:0,broken:false,mods:(Array.isArray(d.mods)?d.mods:[]).filter(m=>Object.hasOwn(MODS,m)),livery:'get',paint:cleanLook(d)?.paint||{},board:d.board==='white'?'white':'orange',curtain:opt('curtain',d.curtain,'none'),numfont:opt('numfont',d.numfont,'std'),plate:'',owned:['board:orange','board:white','curtain:none','numfont:std'],job:null};
   for(const k in d.tape||{})if(Object.hasOwn(NODES,k)){b.tape[k]=1;b.tapeN[k]=num(d.tapeN?.[k],0,99,1)}
-  b.owned=[...new Set([...b.owned,'board:'+b.board,'curtain:'+b.curtain])];return b}
+  b.owned=[...new Set([...b.owned,'board:'+b.board,'curtain:'+b.curtain,'numfont:'+b.numfont])];return b}
 async function takeOffer(oid){await pullCartels();const mine=myCartel();if(!mine)fail('Вы не в клане');const[cid,c]=mine,o=cleanOffer(c.offers?.[oid]),me=session.uid;
   if(!o||o.from===me)fail('Этого лота уже нет');if(S.money<o.price)fail('Не хватает денег: нужно '+rub(o.price));
   const seize=async()=>{try{await cPut(`${cid}/offers/${oid}/taken`,me)}catch(e){fail('Лот уже забрали')}};
@@ -1511,7 +1535,7 @@ async function takeOffer(oid){await pullCartels();const mine=myCartel();if(!mine
     if(!unlocked(r))fail('Маршрут чужого парка: сначала обкатка');if(first>=laps(r,n))fail('Наряд почти закончился, уже не успеть');if(S.won[key]||taken(r,n,D))fail('Этот наряд уже ваш');
     const b=S.buses.find(x=>!claimOf(x.id,key)&&!x.broken&&!cant(x,r));if(!b)fail('Нет свободного подходящего троллейбуса');
     await seize();pay(o.price);S.won[key]={r,n,D,price:o.price,bus:b.id,first,at:gmin()};S.claimedKeys[key]=D;money('Наряд у клана',-o.price);toast(`Наряд ${r}/${n} ваш, выйдет №${b.number}`)}
-  else{if(MODELS[o.d.model].e&&!S.ehome)fail('Сначала переезжайте в парк «Ржевка»');const home=MODELS[o.d.model].tram||(MODELS[o.d.model].e?S.ehome:S.home);if(level()<MODELS[o.d.model].lvl)fail(`Эта модель доступна с ${MODELS[o.d.model].lvl} уровня`);
+  else{if(MODELS[o.d.model].e&&!S.ehome)fail('Сначала переезжайте в парк «Ржевка»');if(MODELS[o.d.model].tram&&MODELS[o.d.model].tram!==S.tdepot)fail('Сначала получите это депо в профиле');const home=MODELS[o.d.model].tram||(MODELS[o.d.model].e?S.ehome:S.home);if(level()<MODELS[o.d.model].lvl)fail(`Эта модель доступна с ${MODELS[o.d.model].lvl} уровня`);
     await pullPlayers().catch(()=>{});await pullNumbers();const b=cleanBus(o.d);await seize();b.id=++S.seq;
     if(!numOk(b.number,home)||S.buses.some(x=>x.number===b.number)||NUMS[b.number]&&NUMS[b.number]!==o.from&&NUMS[b.number]!==me)b.number=newNumber(home);
     pay(o.price);S.buses.push(b);assignDrivers();setBroken(b);money('Троллейбус у клана',-o.price);toast(`Троллейбус №${b.number} ваш`)}
@@ -1651,7 +1675,7 @@ function markers(){if(!S)return;const o=S.set.map,mine=S.buses.map((b,i)=>({b,re
     if(tw)pos=tw.bus;else if(at)pos=point(j.route,at);else if(run)pos=run;
     else if(mine.length>1||other)pos=[pos[0]-.0025*(1+(i/4|0)%6),pos[1]+.004*(i%4-1.5)];
     if(tw?.truck){const id='truck_'+ref,tp=[tw.truck[0]+.0009,tw.truck[1]];seen.add(id);let t=live[id];if(!t){t=live[id]=L.marker(tp,{zIndexOffset:1100}).on('click',()=>selectBus(ref)).addTo(busLayer);t.setIcon(L.divIcon({className:'busmark go',html:`<b>Носорог${j.tag?' ['+esc(j.tag)+']':''}</b><img src="${SPRITES.kamaz}" alt="">`,...MARK.m}))}t.setLatLng(tp)}
-    seen.add(ref);const label=[tw?'⚠️':waits(j)?'⏳':'',o.number?b.number:'',o.naryad&&j.n?j.route+'/'+j.n:o.route?'м.'+j.route:''].filter(Boolean).join(' '),html=`${label?`<b>${label}</b>`:''}<img src="${icon(b)}" alt="">`,sig=html+o.size;
+    seen.add(ref);const label=[tw?'⚠️':waits(j)?'⏳':'',o.number?b.number:'',o.naryad&&j.n?j.route+'/'+j.n:o.route?j.route:''].filter(Boolean).join(' '),html=`${label?`<b>${label}</b>`:''}<img src="${icon(b)}" alt="">`,sig=html+o.size;
     let m=live[ref];if(!m){m=live[ref]=L.marker(pos,{zIndexOffset:1000}).on('click',()=>selectBus(ref)).addTo(busLayer)}
     if(m.sig!==sig){m.setIcon(L.divIcon({className:'busmark go '+o.size+(other?' other':''),html,...(MARK[o.size]||MARK.m)}));m.sig=sig}m.setLatLng(pos)}catch(e){console.warn(e)}});
   for(const id in live)if(!seen.has(id)){live[id].remove();delete live[id]}
